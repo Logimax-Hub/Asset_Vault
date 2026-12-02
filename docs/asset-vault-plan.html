@@ -1,0 +1,909 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Asset Vault Plan</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one reading column; each answer = short text + one diagram that scrolls sideways on phones */
+:root{
+  --bg:#f5f8f7; --surface:#ffffff; --fg:#13201e; --fg-2:#4b5c59; --line:#c6d3d0;
+  --acc:#0e6a61; --acc-soft:#e0f0ed; --warn:#9a5200; --warn-soft:#fcefd9;
+  --bad:#b42318; --bad-soft:#fdecea; --good:#1c7a3d; --zone:#eef3f2;
+  --f-display:"Space Grotesk",ui-sans-serif,system-ui,sans-serif;
+  --f-body:"Inter",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0e1514; --surface:#16201f; --fg:#e3ecea; --fg-2:#9db0ac; --line:#2f3f3c;
+  --acc:#5ec6b8; --acc-soft:#153330; --warn:#f0b25c; --warn-soft:#3a2a12;
+  --bad:#f2857a; --bad-soft:#3a1a17; --good:#71d095; --zone:#121b1a; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0e1514; --surface:#16201f; --fg:#e3ecea; --fg-2:#9db0ac; --line:#2f3f3c;
+  --acc:#5ec6b8; --acc-soft:#153330; --warn:#f0b25c; --warn-soft:#3a2a12;
+  --bad:#f2857a; --bad-soft:#3a1a17; --good:#71d095; --zone:#121b1a; color-scheme:dark}
+
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:15px;line-height:1.6;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:32px 64px}
+.wrap{max-width:980px;margin:0 auto;display:flex;flex-direction:column;gap:56px}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0;line-height:1.2}
+h1{font-size:clamp(28px,5vw,40px);font-weight:700;letter-spacing:-0.01em}
+h2{font-size:24px;font-weight:600}
+h3{font-size:16px;font-weight:600}
+p{margin:0;max-width:68ch}
+a{color:var(--acc)} a:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.eyebrow{font-family:var(--f-mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--acc)}
+.lede{color:var(--fg-2);font-size:16px}
+header{display:flex;flex-direction:column;gap:12px}
+.toc{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;padding:0;list-style:none}
+.toc a{display:inline-block;padding:4px 12px;border:1px solid var(--line);border-radius:999px;text-decoration:none;color:var(--fg);font-size:13px;background:var(--surface)}
+.toc a:hover{border-color:var(--acc);color:var(--acc)}
+section{display:flex;flex-direction:column;gap:16px;scroll-margin-top:16px}
+.q{font-size:14px;color:var(--fg-2);border-left:3px solid var(--line);padding-left:12px;font-style:italic}
+.ans{display:flex;flex-direction:column;gap:10px}
+ul.plain{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;max-width:72ch}
+figure{margin:0;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.scroll{overflow-x:auto}
+figcaption{font-size:13px;color:var(--fg-2);max-width:80ch}
+svg.dg{display:block;width:100%;min-width:760px;height:auto;font-family:var(--f-body)}
+.decided{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.decided div{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.decided b{font-size:12px;font-family:var(--f-mono);text-transform:uppercase;letter-spacing:.06em;color:var(--fg-2);font-weight:500}
+.decided span{font-size:14px}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;min-width:640px;font-size:14px}
+th,td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;font-weight:600;color:var(--fg-2);text-transform:uppercase;letter-spacing:.05em;background:var(--zone)}
+tr:last-child td{border-bottom:0}
+td code,p code,li code{font-family:var(--f-mono);font-size:13px}
+.note{background:var(--warn-soft);border-radius:10px;padding:12px 14px;font-size:14px;max-width:none}
+.note b{color:var(--warn)}
+ol.next{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:8px;max-width:72ch}
+
+/* diagram marks */
+.bx{fill:var(--surface);stroke:var(--line);stroke-width:1.5}
+.bx-acc{fill:var(--acc-soft);stroke:var(--acc);stroke-width:1.5}
+.bx-sec{fill:var(--warn-soft);stroke:var(--warn);stroke-width:1.5}
+.band-bad{fill:var(--bad-soft);stroke:var(--bad);stroke-width:1}
+.band{fill:var(--zone);stroke:var(--line);stroke-width:1}
+.zone{fill:none;stroke:var(--fg-2);stroke-width:1.2;stroke-dasharray:6 5}
+.zone2{fill:var(--zone);stroke:var(--line);stroke-width:1.2;stroke-dasharray:4 4}
+.inp{fill:var(--bg);stroke:var(--line);stroke-width:1}
+.ar{stroke:var(--fg-2);stroke-width:1.5;fill:none}
+.dv{stroke:var(--line);stroke-width:1.2;stroke-dasharray:5 5}
+.ah{fill:var(--fg-2)}
+.t{fill:var(--fg);font-size:13px}
+.ts{fill:var(--fg-2);font-size:11.5px}
+.tb{font-weight:600}
+.tacc{fill:var(--acc)}
+.twarn{fill:var(--warn)}
+.tbad{fill:var(--bad);font-size:12.5px}
+.tgood{fill:var(--good);font-size:12.5px}
+.lbl{fill:var(--fg-2);font-size:11px;letter-spacing:.08em;font-family:var(--f-mono)}
+.mono{font-family:var(--f-mono);font-size:11.5px;fill:var(--fg)}
+.c{text-anchor:middle}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+<header>
+  <span class="eyebrow">Organisation service assets · review 27 Nov 2026</span>
+  <h1>Asset Vault Plan</h1>
+  <p class="lede">Answers to the review questions, with a flow diagram for each one. No code has changed. The prototype comes after this plan is agreed.</p>
+  <ul class="toc" aria-label="Sections">
+    <li><a href="#one-system">1 · Why one system</a></li>
+    <li><a href="#encryption">2 · How encryption works</a></li>
+    <li><a href="#forgot">2b · Forgot a password</a></li>
+    <li><a href="#templates">3 · Dynamic templates</a></li>
+    <li><a href="#access">3b · User access</a></li>
+    <li><a href="#who-sees-what">4 · Who sees what</a></li>
+    <li><a href="#iso">5 · ISO approvals and exits</a></li>
+    <li><a href="#custodian">6 · Custodian role</a></li>
+    <li><a href="#product">7 · Product requirements</a></li>
+    <li><a href="#github">8 · Project-wise GitHub access</a></li>
+    <li><a href="#separate">9 · Separate codebase</a></li>
+    <li><a href="#aws">AWS server</a></li>
+    <li><a href="#recovery">Recovery key holders</a></li>
+    <li><a href="#reminders">Reminders</a></li>
+    <li><a href="#next">Still open</a></li>
+  </ul>
+</header>
+
+<section aria-labelledby="h-decided">
+  <h2 id="h-decided">Already agreed</h2>
+  <div class="decided">
+    <div><b>Owner</b><span>Each asset belongs to Logimax or a client (drop-down)</span></div>
+    <div><b>System</b><span>Our own separate Vault app; no third-party password manager</span></div>
+    <div><b>Encryption</b><span>Level 2: passwords encrypted in the browser, even developers can't read them</span></div>
+    <div><b>Hosting</b><span>AWS, in its own account</span></div>
+    <div><b>Login</b><span>Separate Vault username, password and 2FA for every user, even if they already use PM or TS</span></div>
+    <div><b>2FA</b><span>Required to log in and again for every reveal</span></div>
+    <div><b>Access</b><span>Set through roles and permissions in the Vault</span></div>
+    <div><b>Server logins</b><span>Each person has their own login, no shared passwords</span></div>
+    <div><b>Categories</b><span>Fully dynamic, nothing hard-coded</span></div>
+    <div><b>PM</b><span>Untouched for now; later only shows a summary</span></div>
+    <div><b>Network</b><span>Vault works only through the company VPN; 1–2 named people may be allowed outside it</span></div>
+    <div><b>Web address</b><span>A <code>vault.</code> subdomain</span></div>
+    <div><b>Admins and key holders</b><span>Named when the Vault is set up; Person 1, 2 and 3 for now</span></div>
+    <div><b>Locked logins</b><span>Logins you don't hold show as locked, with a Request access button</span></div>
+    <div><b>Approvals</b><span>Custodian, then ISO manager, for both grant and revoke; Super Admin and root logins need 2 custodians</span></div>
+    <div><b>End dates</b><span>Set on each grant, based on how long the person needs it</span></div>
+    <div><b>Leavers</b><span>Marking a user inactive changes only the client logins that person held</span></div>
+    <div><b>Custodian</b><span>Option A: custodians hold the keys and can reveal, logged and visible to ISO</span></div>
+    <div><b>Committee</b><span>Set once per client group or category, changed per asset only when needed</span></div>
+    <div><b>Locked view</b><span>Only inside assets a person can already see, not across all clients</span></div>
+    <div><b>Alert timing</b><span>Days before ISO alerts are set in Settings, not fixed</span></div>
+    <div><b>Our product</b><span>Password-change API and 2FA on client admin portals, starting now</span></div>
+    <div><b>Accounts</b><span>No personal accounts. Every employee has their own company-issued login, including on GitHub.</span></div>
+    <div><b>GitHub</b><span>Access per project, only while working on it, removed at the end date, checked daily</span></div>
+    <div><b>Codebase</b><span>Fully separate source code, menus and deployment; nothing mixed into PM. Only a one-way sync sends information to PM.</span></div>
+  </div>
+</section>
+
+<section id="one-system" aria-labelledby="h1s">
+  <span class="eyebrow">Question 1</span>
+  <h2 id="h1s">Why templates and data live in the same system</h2>
+  <p class="q">"Templates oru system la, data innoru system la irundha maintain panradhu kashtam" — then how else do we maintain it?</p>
+  <div class="ans">
+    <p>The answer is option B below, which you have already approved: keep templates, assets and passwords together in the Vault. PM only reads a summary.</p>
+    <p>Splitting them (option A) means every new field has to be added in PM and in the Vault, released twice, and kept in sync. If one side fails, a record exists in one system and not the other.</p>
+  </div>
+  <figure>
+    <div class="scroll">
+    <svg class="dg" viewBox="0 0 920 290" role="img" aria-label="Option A splits templates into PM and passwords into the Vault, which needs syncing between them. Option B keeps templates, assets and passwords in the Vault and sends PM only a summary.">
+      <defs><marker id="m1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ah"/></marker></defs>
+      <text x="20" y="24" class="t tb">A · Templates in PM, passwords in Vault</text>
+      <text x="480" y="24" class="t tb tacc">B · Everything in the Vault (chosen)</text>
+      <line x1="460" y1="8" x2="460" y2="282" class="dv"/>
+
+      <rect x="20" y="48" width="170" height="112" rx="10" class="bx"/>
+      <text x="105" y="74" class="t tb c">PM</text>
+      <text x="105" y="98" class="ts c">Category templates</text>
+      <text x="105" y="118" class="ts c">Assets, URLs, expiry</text>
+      <text x="105" y="138" class="ts c">Client link</text>
+      <rect x="270" y="48" width="170" height="112" rx="10" class="bx-sec"/>
+      <text x="355" y="74" class="t tb c">Vault</text>
+      <text x="355" y="98" class="ts c">Passwords only</text>
+      <text x="355" y="118" class="ts c">+ its own copy</text>
+      <text x="355" y="138" class="ts c">of the field list</text>
+      <line x1="192" y1="86" x2="266" y2="86" class="ar" marker-end="url(#m1)"/>
+      <text x="229" y="78" class="ts c">sync</text>
+      <line x1="268" y1="124" x2="194" y2="124" class="ar" marker-end="url(#m1)"/>
+      <text x="231" y="142" class="ts c">link back</text>
+      <text x="20" y="196" class="tbad">× Adding a field means changing both systems</text>
+      <text x="20" y="218" class="tbad">× Two databases and two releases to keep in step</text>
+      <text x="20" y="240" class="tbad">× A record can exist in one and not the other</text>
+      <text x="20" y="262" class="tbad">× Two logins for the same job</text>
+
+      <rect x="480" y="48" width="240" height="132" rx="10" class="bx-acc"/>
+      <text x="600" y="74" class="t tb c">Vault</text>
+      <text x="600" y="98" class="ts c">Category templates</text>
+      <text x="600" y="118" class="ts c">Assets, URLs, expiry</text>
+      <text x="600" y="138" class="ts c">Passwords (encrypted)</text>
+      <text x="600" y="158" class="ts c">Users, 2FA, audit</text>
+      <rect x="800" y="70" width="100" height="88" rx="10" class="bx"/>
+      <text x="850" y="106" class="t tb c">PM</text>
+      <text x="850" y="128" class="ts c">Client tab</text>
+      <line x1="722" y1="94" x2="796" y2="94" class="ar" marker-end="url(#m1)"/>
+      <text x="759" y="86" class="ts c">summary</text>
+      <line x1="798" y1="136" x2="724" y2="136" class="ar" marker-end="url(#m1)"/>
+      <text x="761" y="154" class="ts c">client list</text>
+      <text x="480" y="210" class="tgood">✓ Add a field once, in one place</text>
+      <text x="480" y="232" class="tgood">✓ One database to secure and back up</text>
+      <text x="480" y="254" class="tgood">✓ PM never receives a password</text>
+    </svg>
+    </div>
+    <figcaption>In B the Vault reads the client list from PM (read-only), so client names are never typed twice. PM gets asset name, category and expiry for its client tab, never URLs, usernames or passwords.</figcaption>
+  </figure>
+</section>
+
+<section id="encryption" aria-labelledby="h2e">
+  <span class="eyebrow">Question 2</span>
+  <h2 id="h2e">How Level 2 encryption works</h2>
+  <div class="ans">
+    <p>When you log in, your browser uses your Vault password to unlock your personal key. Your Vault password itself never goes to the server. When you save an asset password, the browser encrypts it before sending it. The server and the database only ever store scrambled text. Developers and AWS staff can't read it, and neither can anyone who copies the database.</p>
+    <p>To show a password again, the server first checks your access and a fresh 2FA code and writes an audit entry. Only then does it send the scrambled text, and your browser turns it back into the password.</p>
+  </div>
+  <figure>
+    <div class="scroll">
+    <svg class="dg" viewBox="0 0 920 520" role="img" aria-label="Sequence: the browser encrypts a password and sends only encrypted text to the server, which stores it. To view it, the browser sends a 2FA code and reason, the server checks access and writes an audit entry, returns the encrypted text, and the browser decrypts it.">
+      <defs><marker id="m2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ah"/></marker></defs>
+      <rect x="50" y="12" width="200" height="40" rx="8" class="bx-acc"/><text x="150" y="37" class="t tb c">Your browser</text>
+      <rect x="360" y="12" width="200" height="40" rx="8" class="bx"/><text x="460" y="37" class="t tb c">Vault server</text>
+      <rect x="670" y="12" width="200" height="40" rx="8" class="bx"/><text x="770" y="37" class="t tb c">Vault database</text>
+      <line x1="150" y1="52" x2="150" y2="472" class="dv"/>
+      <line x1="460" y1="52" x2="460" y2="472" class="dv"/>
+      <line x1="770" y1="52" x2="770" y2="472" class="dv"/>
+
+      <text x="615" y="82" class="lbl c">SAVING A PASSWORD</text>
+      <rect x="60" y="90" width="180" height="50" rx="8" class="bx-acc"/>
+      <text x="150" y="111" class="t c">Type the password</text>
+      <text x="150" y="129" class="ts c">encrypt with team key</text>
+      <line x1="152" y1="168" x2="456" y2="168" class="ar" marker-end="url(#m2)"/>
+      <text x="305" y="160" class="ts c">encrypted text only</text>
+      <line x1="462" y1="198" x2="766" y2="198" class="ar" marker-end="url(#m2)"/>
+      <text x="615" y="190" class="ts c">store</text>
+
+      <line x1="20" y1="222" x2="900" y2="222" class="dv"/>
+      <text x="615" y="246" class="lbl c">VIEWING IT LATER</text>
+      <line x1="152" y1="270" x2="456" y2="270" class="ar" marker-end="url(#m2)"/>
+      <text x="305" y="262" class="ts c">2FA code + reason</text>
+      <rect x="370" y="284" width="180" height="50" rx="8" class="bx"/>
+      <text x="460" y="305" class="t c">Check access + 2FA</text>
+      <text x="460" y="323" class="ts c">write audit entry</text>
+      <line x1="462" y1="356" x2="766" y2="356" class="ar" marker-end="url(#m2)"/>
+      <text x="615" y="348" class="ts c">read</text>
+      <line x1="768" y1="382" x2="464" y2="382" class="ar" marker-end="url(#m2)"/>
+      <text x="615" y="374" class="ts c">encrypted text</text>
+      <line x1="458" y1="408" x2="154" y2="408" class="ar" marker-end="url(#m2)"/>
+      <text x="305" y="400" class="ts c">encrypted text</text>
+      <rect x="60" y="418" width="180" height="50" rx="8" class="bx-acc"/>
+      <text x="150" y="439" class="t c">Decrypt in browser</text>
+      <text x="150" y="457" class="ts c">auto-hide after 30 s</text>
+
+      <rect x="50" y="482" width="200" height="30" rx="6" class="bx-acc"/>
+      <text x="150" y="502" class="ts tb c tacc">Readable password: here only</text>
+      <rect x="360" y="482" width="510" height="30" rx="6" class="band"/>
+      <text x="615" y="502" class="ts c">Server and database only ever hold scrambled text</text>
+    </svg>
+    </div>
+    <figcaption>The "team key" belongs to an access group, such as one category or one client. Every member of the group holds a copy, locked with their own personal key. That is how sharing works without the server ever seeing a password.</figcaption>
+  </figure>
+  <p class="note"><b>One condition for Level 2.</b> The browser code itself comes from our server, so a changed release could leak passwords. Every release needs a second person's code review and an admin's approval. Developers get no login to the AWS account.</p>
+</section>
+
+<section id="forgot" aria-labelledby="h2f">
+  <span class="eyebrow">Question 2 · your scenario</span>
+  <h2 id="h2f">"What if I forget a password?"</h2>
+  <p class="q">"Asset oda PW maranthu poeruchu, illa nan add pani vekarathey future la login panum bothu UN and PW a pakanum nu than."</p>
+  <div class="ans">
+    <p>Seeing a stored username and password later is exactly what the Vault is for. Level 2 doesn't stop you. It only stops people without access. There are two different passwords, and only one of them must be remembered.</p>
+    <ul class="plain">
+      <li><b>Asset password</b> (DLT portal, server, GoDaddy…): you never need to remember it. Log in to the Vault and reveal it.</li>
+      <li><b>Your own Vault password</b>: the only one you must remember. If it's lost, the recovery process below gets you back in.</li>
+    </ul>
+  </div>
+  <figure>
+    <div class="scroll">
+    <svg class="dg" viewBox="0 0 920 290" role="img" aria-label="Lane one: a forgotten service password is found by opening the Vault, logging in with 2FA, finding the asset and revealing it. Lane two: a forgotten Vault password needs a recovery request, an admin identity check, approval by two of three key holders, then a new password and 2FA.">
+      <defs><marker id="m3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ah"/></marker></defs>
+      <text x="20" y="22" class="t tb">Forgot a password for a service (e.g. DLT portal)</text>
+      <rect x="20" y="36" width="156" height="56" rx="8" class="bx"/><text x="98" y="69" class="t c">Open the Vault</text>
+      <rect x="200" y="36" width="156" height="56" rx="8" class="bx"/><text x="278" y="69" class="t c">Log in + 2FA</text>
+      <rect x="380" y="36" width="156" height="56" rx="8" class="bx"/><text x="458" y="69" class="t c">Find the asset</text>
+      <rect x="560" y="36" width="156" height="56" rx="8" class="bx"/><text x="638" y="60" class="t c">Reveal</text><text x="638" y="79" class="ts c">2FA code + reason</text>
+      <rect x="740" y="36" width="156" height="56" rx="8" class="bx-acc"/><text x="818" y="69" class="t tb c">Copy and use</text>
+      <line x1="178" y1="64" x2="196" y2="64" class="ar" marker-end="url(#m3)"/>
+      <line x1="358" y1="64" x2="376" y2="64" class="ar" marker-end="url(#m3)"/>
+      <line x1="538" y1="64" x2="556" y2="64" class="ar" marker-end="url(#m3)"/>
+      <line x1="718" y1="64" x2="736" y2="64" class="ar" marker-end="url(#m3)"/>
+      <text x="20" y="116" class="ts">Everyday use. Nobody needs to remember asset passwords; the Vault keeps them.</text>
+
+      <text x="20" y="158" class="t tb">Forgot your own Vault login password</text>
+      <rect x="20" y="172" width="156" height="56" rx="8" class="bx"/><text x="98" y="205" class="t c">Ask for recovery</text>
+      <rect x="200" y="172" width="156" height="56" rx="8" class="bx"/><text x="278" y="196" class="t c">Admin checks</text><text x="278" y="215" class="ts c">it is really you</text>
+      <rect x="380" y="172" width="156" height="56" rx="8" class="bx-sec"/><text x="458" y="196" class="t c">2 of 3 key holders</text><text x="458" y="215" class="ts c">approve</text>
+      <rect x="560" y="172" width="156" height="56" rx="8" class="bx"/><text x="638" y="196" class="t c">Access restored</text><text x="638" y="215" class="ts c">items re-keyed</text>
+      <rect x="740" y="172" width="156" height="56" rx="8" class="bx-acc"/><text x="818" y="196" class="t tb c">New password</text><text x="818" y="215" class="ts c">+ new 2FA</text>
+      <line x1="178" y1="200" x2="196" y2="200" class="ar" marker-end="url(#m3)"/>
+      <line x1="358" y1="200" x2="376" y2="200" class="ar" marker-end="url(#m3)"/>
+      <line x1="538" y1="200" x2="556" y2="200" class="ar" marker-end="url(#m3)"/>
+      <line x1="718" y1="200" x2="736" y2="200" class="ar" marker-end="url(#m3)"/>
+      <text x="20" y="254" class="ts">Recovery keys are mandatory. Without them, a forgotten Vault password would lock that person's private items forever.</text>
+      <text x="20" y="274" class="ts">Shared team items stay available to the other members while recovery is in progress.</text>
+    </svg>
+    </div>
+    <figcaption>Lost phone (2FA)? Same recovery route. Every recovery is logged and all key holders are notified.</figcaption>
+  </figure>
+</section>
+
+<section id="templates" aria-labelledby="h3t">
+  <span class="eyebrow">Question 3</span>
+  <h2 id="h3t">How a dynamic template maps to the form and the storage</h2>
+  <div class="ans">
+    <p>An admin builds each category in <b>Masters → Template builder</b>: sections, then fields, each with a type and flags. The add-asset form is drawn from that template automatically, so a new category needs no developer. When you save, each field goes to a different place depending on its flags.</p>
+  </div>
+  <figure>
+    <div class="scroll">
+    <svg class="dg" viewBox="0 0 920 420" role="img" aria-label="An admin-built template for the Server category generates the add-asset form automatically. On save, normal fields go to the asset record, expiry dates go to the reminder schedule, and secret fields are encrypted in the browser and go to the secret store.">
+      <defs><marker id="m4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ah"/></marker></defs>
+      <rect x="20" y="40" width="260" height="360" rx="12" class="bx"/>
+      <text x="40" y="66" class="t tb">Template: Server</text>
+      <text x="40" y="86" class="ts">built by admin in Masters</text>
+      <text x="36" y="114" class="ts tb tacc">SECTION · Server details</text>
+      <text x="48" y="136" class="mono">Provider · drop-down</text>
+      <text x="48" y="158" class="mono">IP / Host · text</text>
+      <text x="48" y="180" class="mono">Renewal · date · expiry</text>
+      <text x="36" y="208" class="ts tb tacc">SECTION · URLs (repeat)</text>
+      <text x="48" y="230" class="mono">Environment · drop-down</text>
+      <text x="48" y="252" class="mono">URL · link</text>
+      <text x="36" y="280" class="ts tb tacc">SECTION · Logins (repeat)</text>
+      <text x="48" y="302" class="mono">Login type · drop-down</text>
+      <text x="48" y="324" class="mono">Username · text</text>
+      <text x="48" y="346" class="mono twarn">Password · secret</text>
+      <text x="48" y="368" class="mono">Assigned to · person</text>
+
+      <line x1="282" y1="220" x2="326" y2="220" class="ar" marker-end="url(#m4)"/>
+      <text x="304" y="212" class="ts c">builds</text>
+
+      <rect x="330" y="40" width="250" height="360" rx="12" class="bx"/>
+      <text x="350" y="66" class="t tb">Add asset form (automatic)</text>
+      <text x="346" y="96" class="ts">Provider</text><rect x="430" y="82" width="138" height="22" rx="4" class="inp"/><text x="438" y="97" class="mono">AWS ▾</text>
+      <text x="346" y="126" class="ts">IP / Host</text><rect x="430" y="112" width="138" height="22" rx="4" class="inp"/><text x="438" y="127" class="mono">13.233.x.x</text>
+      <text x="346" y="156" class="ts">Renewal</text><rect x="430" y="142" width="138" height="22" rx="4" class="inp"/><text x="438" y="157" class="mono">12 Mar 2027</text>
+      <text x="346" y="188" class="ts tb tacc">URLS</text>
+      <text x="346" y="212" class="ts">Production</text><rect x="430" y="198" width="138" height="22" rx="4" class="inp"/><text x="438" y="213" class="mono">app.client.in</text>
+      <text x="346" y="240" class="ts">Staging</text><rect x="430" y="226" width="138" height="22" rx="4" class="inp"/><text x="438" y="241" class="mono">stg.client.in</text>
+      <text x="346" y="266" class="ts tacc">+ Add URL</text>
+      <text x="346" y="294" class="ts tb tacc">LOGINS</text>
+      <text x="346" y="318" class="ts">SSH · ravi</text><rect x="430" y="304" width="138" height="22" rx="4" class="inp"/><text x="438" y="319" class="mono twarn">••••••••</text>
+      <text x="346" y="346" class="ts">DB · priya</text><rect x="430" y="332" width="138" height="22" rx="4" class="inp"/><text x="438" y="347" class="mono twarn">••••••••</text>
+      <text x="346" y="374" class="ts tacc">+ Add login</text>
+
+      <rect x="670" y="60" width="230" height="70" rx="10" class="bx"/>
+      <text x="785" y="90" class="t tb c">Asset record</text>
+      <text x="785" y="112" class="ts c">normal values, searchable</text>
+      <rect x="670" y="175" width="230" height="70" rx="10" class="bx-acc"/>
+      <text x="785" y="205" class="t tb c">Reminder schedule</text>
+      <text x="785" y="227" class="ts c">from each expiry date</text>
+      <rect x="670" y="290" width="230" height="70" rx="10" class="bx-sec"/>
+      <text x="785" y="320" class="t tb c">Secret store</text>
+      <text x="785" y="342" class="ts c">encrypted in browser first</text>
+
+      <line x1="582" y1="122" x2="666" y2="96" class="ar" marker-end="url(#m4)"/>
+      <text x="624" y="100" class="ts c">normal</text>
+      <line x1="582" y1="153" x2="666" y2="208" class="ar" marker-end="url(#m4)"/>
+      <text x="636" y="166" class="ts c">expiry</text>
+      <line x1="582" y1="330" x2="666" y2="325" class="ar" marker-end="url(#m4)"/>
+      <text x="624" y="318" class="ts c">secrets</text>
+    </svg>
+    </div>
+    <figcaption>The same template powers the list columns ("show in list"), search ("searchable"), reminders ("expiry") and reveal rules ("secret"). Secret fields can never be marked searchable or shown in a list.</figcaption>
+  </figure>
+
+  <h3>Masters the admin will manage</h3>
+  <div class="tbl">
+  <table>
+    <thead><tr><th scope="col">Master</th><th scope="col">What it holds</th><th scope="col">Example</th></tr></thead>
+    <tbody>
+      <tr><td>Asset categories</td><td>Name, icon, allowed owner (Logimax / Client / both), active</td><td>DLT, Server, Domain, GitHub, Google Console</td></tr>
+      <tr><td>Template builder</td><td>Sections (repeatable or not) and fields: label, type, required, order, help text, flags</td><td>Server → Server details, URLs (repeat), Logins (repeat)</td></tr>
+      <tr><td>Option lists</td><td>Reusable drop-down values</td><td>Environment: Production, Staging, Dev, UAT · Login type: SSH, DB, cPanel, Portal</td></tr>
+      <tr><td>Providers</td><td>Vendors with their support link</td><td>AWS, GoDaddy, Hostinger, Razorpay, Jio DLT</td></tr>
+      <tr><td>Reminder rules</td><td>Days before expiry, who gets it, which channels</td><td>30, 15, 7, 1 days · owner + admin · email + WhatsApp</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p><b>Field types:</b> text, long text, number, URL, email, phone, date, drop-down, multi-select, yes/no, person, secret, secret note (recovery codes, service-account JSON), secret file (.pem key).
+  <b>Flags:</b> required, secret, track expiry, show in list, searchable.</p>
+  <p><b>Changing a template later:</b> a field that already holds data can only be switched off, never deleted, so old records stay intact. A new required field doesn't block old records; it is asked for at their next edit. Every template change is saved in the audit log.</p>
+</section>
+
+<section id="access" aria-labelledby="h3a">
+  <span class="eyebrow">Question 3 · access</span>
+  <h2 id="h3a">How a user gets access, and what every reveal is checked against</h2>
+  <figure>
+    <div class="scroll">
+    <svg class="dg" viewBox="0 0 920 300" role="img" aria-label="Onboarding: admin creates a Vault user, the user sets a password and scans a 2FA code, the admin assigns role and scope, and team keys are shared with the user. Every reveal then passes five checks in order; any failure is blocked, logged and alerted.">
+      <defs><marker id="m5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ah"/></marker></defs>
+      <text x="20" y="22" class="t tb">Giving someone access</text>
+      <rect x="20" y="36" width="200" height="56" rx="8" class="bx"/><text x="120" y="60" class="t c">Admin creates</text><text x="120" y="79" class="ts c">a Vault user</text>
+      <rect x="245" y="36" width="200" height="56" rx="8" class="bx"/><text x="345" y="60" class="t c">User sets password</text><text x="345" y="79" class="ts c">+ scans 2FA QR code</text>
+      <rect x="470" y="36" width="200" height="56" rx="8" class="bx"/><text x="570" y="60" class="t c">Admin picks role</text><text x="570" y="79" class="ts c">+ scope (category, client)</text>
+      <rect x="695" y="36" width="200" height="56" rx="8" class="bx-acc"/><text x="795" y="60" class="t tb c">Team keys shared</text><text x="795" y="79" class="ts c">with the user</text>
+      <line x1="222" y1="64" x2="241" y2="64" class="ar" marker-end="url(#m5)"/>
+      <line x1="447" y1="64" x2="466" y2="64" class="ar" marker-end="url(#m5)"/>
+      <line x1="672" y1="64" x2="691" y2="64" class="ar" marker-end="url(#m5)"/>
+
+      <text x="20" y="136" class="t tb">Every reveal passes these checks, in order</text>
+      <rect x="20" y="150" width="128" height="64" rx="8" class="bx"/><text x="84" y="177" class="t c">Logged in</text><text x="84" y="196" class="ts c">with 2FA</text>
+      <rect x="170" y="150" width="128" height="64" rx="8" class="bx"/><text x="234" y="177" class="t c">Has Reveal</text><text x="234" y="196" class="ts c">permission</text>
+      <rect x="320" y="150" width="128" height="64" rx="8" class="bx"/><text x="384" y="177" class="t c">Asset in scope</text><text x="384" y="196" class="ts c">category · client</text>
+      <rect x="470" y="150" width="128" height="64" rx="8" class="bx"/><text x="534" y="177" class="t c">Login assigned</text><text x="534" y="196" class="ts c">to you, or admin</text>
+      <rect x="620" y="150" width="128" height="64" rx="8" class="bx-sec"/><text x="684" y="177" class="t c">Fresh 2FA code</text><text x="684" y="196" class="ts c">+ reason</text>
+      <rect x="770" y="150" width="130" height="64" rx="8" class="bx-acc"/><text x="835" y="177" class="t tb c">Shown to you</text><text x="835" y="196" class="ts c">+ audit entry</text>
+      <line x1="150" y1="182" x2="166" y2="182" class="ar" marker-end="url(#m5)"/>
+      <line x1="300" y1="182" x2="316" y2="182" class="ar" marker-end="url(#m5)"/>
+      <line x1="450" y1="182" x2="466" y2="182" class="ar" marker-end="url(#m5)"/>
+      <line x1="600" y1="182" x2="616" y2="182" class="ar" marker-end="url(#m5)"/>
+      <line x1="750" y1="182" x2="766" y2="182" class="ar" marker-end="url(#m5)"/>
+      <line x1="84" y1="216" x2="84" y2="244" class="ar" marker-end="url(#m5)"/>
+      <line x1="234" y1="216" x2="234" y2="244" class="ar" marker-end="url(#m5)"/>
+      <line x1="384" y1="216" x2="384" y2="244" class="ar" marker-end="url(#m5)"/>
+      <line x1="534" y1="216" x2="534" y2="244" class="ar" marker-end="url(#m5)"/>
+      <line x1="684" y1="216" x2="684" y2="244" class="ar" marker-end="url(#m5)"/>
+      <rect x="20" y="248" width="728" height="36" rx="8" class="band-bad"/>
+      <text x="384" y="271" class="tbad c">Any "no" → blocked, logged, and the Vault admin is alerted</text>
+    </svg>
+    </div>
+    <figcaption>Vault access is separate from PM and TS. Having PM or the TS client master doesn't give any Vault access; an admin has to create the Vault user. A person who can manage templates doesn't automatically get Reveal.</figcaption>
+  </figure>
+  <div class="tbl">
+  <table>
+    <thead><tr><th scope="col">Permission</th><th scope="col">Lets the user</th></tr></thead>
+    <tbody>
+      <tr><td>View</td><td>See assets in their scope: names, URLs, expiry. Passwords stay masked.</td></tr>
+      <tr><td>Add · Edit · Archive</td><td>Create and change assets in their scope</td></tr>
+      <tr><td>Reveal</td><td>Show a password, after the checks above</td></tr>
+      <tr><td>Manage templates</td><td>Categories, template builder, option lists, providers</td></tr>
+      <tr><td>Manage users</td><td>Create users, set roles and scope, reset 2FA (needs recovery approval)</td></tr>
+      <tr><td>View audit</td><td>Read the audit log</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p><b>Scope</b> limits each role to certain categories, to Logimax or client assets, or to named clients. <b>Logins sections</b> have an "Assigned to" person. Only that person and the Vault admins can reveal that login, so everyone keeps their own password.</p>
+</section>
+
+<section id="who-sees-what" aria-labelledby="h4w">
+  <span class="eyebrow">Question 4</span>
+  <h2 id="h4w">Who sees what: committee, teams and per-login access</h2>
+  <p class="q">"Ipa kudukra login a use pani yella users um yella assets um paka mudiuma?"</p>
+  <div class="ans">
+    <p><b>No.</b> A new Vault user sees nothing. Every asset, and every login inside it, has its own access list. A client or an asset appears in someone's list only if they were given access to at least one of its logins. Inside that asset, the other logins show as <b>locked</b> with a <b>Request access</b> button, so requests start from the Vault itself. The rules are the same for Logimax assets and client assets.</p>
+    <ul class="plain">
+      <li><b>Asset committee (custodians):</b> 2–3 people with a signed NDA recorded against their name. A committee is set once per client group or category (for example, all client admin portals) and changed for a single asset only when needed. They are responsible for the asset: they can reveal all of its logins, approve access, change passwords and handle renewals.</li>
+      <li><b>Teams:</b> Support, Implementation, Development, Account managers. Membership is per person, so only chosen members of a team get anything.</li>
+      <li><b>Per-login access:</b> one client admin portal can hold a Super Admin login, a Support login, an Implementation login and a Development login. Each one is given to a different team or person.</li>
+      <li><b>Vault admin</b> creates users and teams but does <b>not</b> automatically see passwords. Only someone who already holds a login can share it, usually a custodian.</li>
+    </ul>
+  </div>
+  <figure>
+    <div class="scroll">
+    <svg class="dg" viewBox="0 0 920 380" role="img" aria-label="One client admin portal asset with four logins. The asset committee holds all logins and grants access. Support, Implementation and Development teams each reveal only their own login. A Support member sees only Client A, only the admin portal, and only the Support login.">
+      <defs><marker id="m7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ah"/></marker></defs>
+      <rect x="20" y="30" width="210" height="64" rx="8" class="bx-sec"/><text x="125" y="56" class="t tb c">Asset committee</text><text x="125" y="76" class="ts c">2–3 custodians · NDA signed</text>
+      <rect x="20" y="146" width="210" height="56" rx="8" class="bx"/><text x="125" y="170" class="t c">Support team</text><text x="125" y="189" class="ts c">chosen members only</text>
+      <rect x="20" y="218" width="210" height="56" rx="8" class="bx"/><text x="125" y="242" class="t c">Implementation team</text><text x="125" y="261" class="ts c">chosen members only</text>
+      <rect x="20" y="290" width="210" height="56" rx="8" class="bx"/><text x="125" y="314" class="t c">Development team</text><text x="125" y="333" class="ts c">until 31 Mar 2027</text>
+
+      <rect x="330" y="30" width="270" height="330" rx="12" class="bx"/>
+      <text x="350" y="56" class="t tb">Client A · Admin portal</text>
+      <text x="350" y="76" class="ts">URL, notes, renewal date</text>
+      <rect x="350" y="88" width="230" height="44" rx="6" class="bx-sec"/><text x="366" y="115" class="t">Super Admin login</text>
+      <rect x="350" y="152" width="230" height="44" rx="6" class="inp"/><text x="366" y="179" class="t">Support login</text>
+      <rect x="350" y="224" width="230" height="44" rx="6" class="inp"/><text x="366" y="251" class="t">Implementation login</text>
+      <rect x="350" y="296" width="230" height="44" rx="6" class="inp"/><text x="366" y="323" class="t">Development login</text>
+
+      <line x1="232" y1="56" x2="326" y2="56" class="ar" marker-end="url(#m7)"/>
+      <text x="279" y="46" class="ts c">all logins</text>
+      <text x="279" y="74" class="ts c">+ grant access</text>
+      <line x1="232" y1="174" x2="346" y2="174" class="ar" marker-end="url(#m7)"/>
+      <text x="289" y="166" class="ts c">reveal</text>
+      <line x1="232" y1="246" x2="346" y2="246" class="ar" marker-end="url(#m7)"/>
+      <text x="289" y="238" class="ts c">reveal</text>
+      <line x1="232" y1="318" x2="346" y2="318" class="ar" marker-end="url(#m7)"/>
+      <text x="289" y="310" class="ts c">reveal</text>
+
+      <rect x="640" y="30" width="260" height="330" rx="12" class="zone2"/>
+      <text x="660" y="56" class="t tb">What a Support member sees</text>
+      <text x="660" y="92" class="lbl">CLIENTS</text>
+      <text x="660" y="114" class="t">Client A</text>
+      <text x="660" y="134" class="ts">Client B, C … not listed</text>
+      <text x="660" y="170" class="lbl">ASSETS</text>
+      <text x="660" y="192" class="t">Admin portal</text>
+      <text x="660" y="212" class="ts">Server, DLT … not listed</text>
+      <text x="660" y="248" class="lbl">LOGINS</text>
+      <text x="660" y="270" class="t">Support login</text>
+      <rect x="810" y="256" width="70" height="22" rx="11" class="bx-acc"/><text x="845" y="271" class="ts tb c tacc">Reveal</text>
+      <text x="660" y="300" class="t">Super Admin · locked</text>
+      <rect x="810" y="286" width="70" height="22" rx="11" class="bx"/><text x="845" y="301" class="ts c">Request</text>
+      <text x="660" y="330" class="ts">Other clients and assets:</text>
+      <text x="660" y="348" class="ts">not listed at all.</text>
+    </svg>
+    </div>
+    <figcaption>Technically each login has its own encryption key. Giving access means a custodian's browser shares that one key with the person. That is why access can go down to a single login, and why a Vault admin can't simply give themselves access.</figcaption>
+  </figure>
+
+  <h3>Getting and losing access</h3>
+  <figure>
+    <div class="scroll">
+    <svg class="dg" viewBox="0 0 920 150" role="img" aria-label="A user requests access to a login, a custodian approves it with an end date, the key is shared, access ends automatically on the end date or at review, and the custodian is asked to change the password.">
+      <defs><marker id="m8" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ah"/></marker></defs>
+      <rect x="20" y="20" width="156" height="60" rx="8" class="bx"/><text x="98" y="46" class="t c">User requests</text><text x="98" y="65" class="ts c">login + reason</text>
+      <rect x="200" y="20" width="156" height="60" rx="8" class="bx-sec"/><text x="278" y="46" class="t c">Custodian + ISO</text><text x="278" y="65" class="ts c">approve, set end date</text>
+      <rect x="380" y="20" width="156" height="60" rx="8" class="bx-acc"/><text x="458" y="46" class="t c">Key shared</text><text x="458" y="65" class="ts c">user can reveal</text>
+      <rect x="560" y="20" width="156" height="60" rx="8" class="bx"/><text x="638" y="46" class="t c">Access ends</text><text x="638" y="65" class="ts c">end date, review, exit</text>
+      <rect x="740" y="20" width="156" height="60" rx="8" class="bx-sec"/><text x="818" y="46" class="t c">Change password</text><text x="818" y="65" class="ts c">custodian is prompted</text>
+      <line x1="178" y1="50" x2="196" y2="50" class="ar" marker-end="url(#m8)"/>
+      <line x1="358" y1="50" x2="376" y2="50" class="ar" marker-end="url(#m8)"/>
+      <line x1="538" y1="50" x2="556" y2="50" class="ar" marker-end="url(#m8)"/>
+      <line x1="718" y1="50" x2="736" y2="50" class="ar" marker-end="url(#m8)"/>
+      <text x="20" y="112" class="ts">A custodian can also give access directly, without a request. Every step is in the audit log.</text>
+      <text x="20" y="132" class="ts">When someone leaves the company, the Vault lists every login they could reveal so each one can be changed.</text>
+    </svg>
+    </div>
+    <figcaption>Once removed from the access list, a person can't reveal the login again. They might still remember the old password, so the Vault asks the custodian to change it.</figcaption>
+  </figure>
+
+  <div class="tbl">
+  <table>
+    <thead><tr><th scope="col">Access level</th><th scope="col">Can do</th><th scope="col">Given to</th></tr></thead>
+    <tbody>
+      <tr><td>See asset</td><td>Name, URLs, expiry. Logins they hold can be revealed; the rest show locked.</td><td>Anyone with at least one login on it</td></tr>
+      <tr><td>Reveal login</td><td>Show that one login after the 5 checks</td><td>A person or a team, optionally until an end date</td></tr>
+      <tr><td>Edit asset</td><td>Change details, add logins</td><td>Custodians, plus anyone they choose</td></tr>
+      <tr><td>Manage access</td><td>Approve requests, give and remove access, change passwords</td><td>Custodians only</td></tr>
+      <tr><td>ISO manager</td><td>Final approval on every grant and revoke, all access reports, overdue alerts. Cannot reveal passwords.</td><td>The ISO / information security manager</td></tr>
+      <tr><td>Vault admin</td><td>Users, teams, templates, settings. No passwords unless also a custodian.</td><td>1–2 people, named at setup</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3>Many clients without manual work every time</h3>
+  <p>A template can carry <b>default logins and default teams</b>. For example, the "Client admin portal" template creates Super Admin, Support, Implementation and Development logins. Support goes to the Support members assigned to that client and Implementation to the Implementation members. When a new client's portal is added, the custodian only confirms those defaults. Nobody sets each one up by hand, and nothing goes live until a custodian confirms it.</p>
+  <p>Custodians get a <b>quarterly access review</b>: a list of everyone who can reveal each of their logins. They keep or remove each person.</p>
+
+  <h3>Working outside the VPN</h3>
+  <p>Normally the Vault opens only through the company VPN. Up to 2 named people can be marked <b>"allowed outside VPN"</b> so work never stops if the VPN is down. These people must use a hardware security key or authenticator app. Every login they make from outside the VPN alerts the Vault admins and asks for a reason. The list is reviewed every month.</p>
+</section>
+
+<section id="iso" aria-labelledby="h5i">
+  <span class="eyebrow">Question 5</span>
+  <h2 id="h5i">ISO approvals, reports and people leaving</h2>
+  <div class="ans">
+    <p>Every grant and every revoke goes through layers of approval. The custodian approves first and the ISO manager approves last. The ISO manager never sees passwords; they only approve and monitor. All of this is recorded, so the ISO audit gets its evidence straight from the Vault.</p>
+  </div>
+  <figure>
+    <div class="scroll">
+    <svg class="dg" viewBox="0 0 920 240" role="img" aria-label="Giving access: user requests, custodian approves and prepares the key, a second custodian approves for Super Admin or root logins, the ISO manager gives final approval, and access goes live until its end date. Ending access: at the end date or exit, access is removed automatically, the custodian gets a password-change task, and if it is not done in 3 days the ISO manager is alerted daily until it is closed.">
+      <defs><marker id="m9" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ah"/></marker></defs>
+      <text x="20" y="22" class="t tb">Giving access</text>
+      <rect x="20" y="36" width="160" height="60" rx="8" class="bx"/><text x="100" y="62" class="t c">User requests</text><text x="100" y="81" class="ts c">login, reason, until</text>
+      <rect x="200" y="36" width="160" height="60" rx="8" class="bx-sec"/><text x="280" y="62" class="t c">Custodian approves</text><text x="280" y="81" class="ts c">key prepared, held</text>
+      <rect x="380" y="36" width="160" height="60" rx="8" class="bx"/><text x="460" y="62" class="t c">2nd custodian</text><text x="460" y="81" class="ts c">Super Admin, root only</text>
+      <rect x="560" y="36" width="160" height="60" rx="8" class="bx-sec"/><text x="640" y="62" class="t c">ISO manager</text><text x="640" y="81" class="ts c">final approval</text>
+      <rect x="740" y="36" width="160" height="60" rx="8" class="bx-acc"/><text x="820" y="62" class="t tb c">Access live</text><text x="820" y="81" class="ts c">until the end date</text>
+      <line x1="182" y1="66" x2="196" y2="66" class="ar" marker-end="url(#m9)"/>
+      <line x1="362" y1="66" x2="376" y2="66" class="ar" marker-end="url(#m9)"/>
+      <line x1="542" y1="66" x2="556" y2="66" class="ar" marker-end="url(#m9)"/>
+      <line x1="722" y1="66" x2="736" y2="66" class="ar" marker-end="url(#m9)"/>
+
+      <text x="20" y="144" class="t tb">Ending access</text>
+      <rect x="20" y="158" width="160" height="60" rx="8" class="bx"/><text x="100" y="184" class="t c">End date or exit</text><text x="100" y="203" class="ts c">or ISO revokes</text>
+      <rect x="200" y="158" width="160" height="60" rx="8" class="bx-acc"/><text x="280" y="184" class="t c">Access removed</text><text x="280" y="203" class="ts c">automatically</text>
+      <rect x="380" y="158" width="160" height="60" rx="8" class="bx-sec"/><text x="460" y="184" class="t c">Close at provider</text><text x="460" y="203" class="ts c">exit checklist task</text>
+      <rect x="560" y="158" width="160" height="60" rx="8" class="band-bad"/><text x="640" y="184" class="t c">Overdue</text><text x="640" y="203" class="ts c">ISO alerted daily</text>
+      <rect x="740" y="158" width="160" height="60" rx="8" class="bx"/><text x="820" y="184" class="t c">Closed</text><text x="820" y="203" class="ts c">changed, or ISO note</text>
+      <line x1="182" y1="188" x2="196" y2="188" class="ar" marker-end="url(#m9)"/>
+      <line x1="362" y1="188" x2="376" y2="188" class="ar" marker-end="url(#m9)"/>
+      <line x1="542" y1="188" x2="556" y2="188" class="ar" marker-end="url(#m9)"/>
+      <line x1="722" y1="188" x2="736" y2="188" class="ar" marker-end="url(#m9)"/>
+    </svg>
+    </div>
+    <figcaption>"Key prepared, held": when the custodian approves, their browser prepares the key for the user, but the server keeps it back until the ISO manager approves. Nobody has to come back later to finish the share. Only the Vault access ends by itself. Access at the provider stays open until the exit checklist is done, and that is what ISO chases. The number of days before "overdue" is set in Settings.</figcaption>
+  </figure>
+
+  <h3>Vault access and provider access are two different doors</h3>
+  <p>Removing someone from the Vault stops them revealing the password <b>again</b>. It doesn't stop them using what they already have at the provider: a password they remember, a session still logged in, or an SSH key or token they added. Those can only be closed at the provider itself, which is mostly manual today.</p>
+  <figure>
+    <div class="scroll">
+    <svg class="dg" viewBox="0 0 920 180" role="img" aria-label="A person reaches a provider such as GitHub in two ways: through the Vault by revealing the password, and directly with a remembered password, an open session or their own SSH key. Vault revoke closes only the first path; the second stays open until closed at the provider.">
+      <defs><marker id="m11" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ah"/></marker></defs>
+      <rect x="20" y="66" width="150" height="60" rx="8" class="bx"/><text x="95" y="92" class="t tb c">Person</text><text x="95" y="111" class="ts c">leaving or moved</text>
+      <rect x="375" y="12" width="170" height="56" rx="8" class="bx-acc"/><text x="460" y="37" class="t tb c">Vault</text><text x="460" y="55" class="ts c">reveal password</text>
+      <rect x="750" y="66" width="150" height="60" rx="8" class="bx"/><text x="825" y="92" class="t tb c">Provider</text><text x="825" y="111" class="ts c">e.g. GitHub, server</text>
+      <line x1="172" y1="80" x2="371" y2="44" class="ar" marker-end="url(#m11)"/>
+      <text x="262" y="52" class="ts tb c tacc">door 1 · closes automatically</text>
+      <line x1="547" y1="44" x2="746" y2="80" class="ar" marker-end="url(#m11)"/>
+      <text x="660" y="52" class="ts c">logs in</text>
+      <line x1="172" y1="112" x2="746" y2="112" class="ar" stroke-dasharray="6 5" marker-end="url(#m11)"/>
+      <text x="460" y="138" class="tbad c">door 2 · remembered password, open session, own SSH key or token</text>
+      <text x="460" y="160" class="tbad c">stays open until it is closed at the provider</text>
+    </svg>
+    </div>
+    <figcaption>So yes: for GitHub and most other providers, door 2 is closed by hand. The Vault's job is to make sure it is never forgotten. It lists exactly what to close, assigns the task, and alerts ISO until it is done.</figcaption>
+  </figure>
+
+  <h3>Exit checklist per type of access</h3>
+  <p>Each login in a template carries its <b>access type</b> and an <b>exit checklist</b>. When a person leaves, or their access ends, the Vault turns the checklist into tasks for the custodian. Each step is ticked with a note, and ISO can see the evidence.</p>
+  <div class="tbl">
+  <table>
+    <thead><tr><th scope="col">Access type</th><th scope="col">Example</th><th scope="col">To close door 2</th><th scope="col">Automatic?</th></tr></thead>
+    <tbody>
+      <tr><td>Shared password</td><td>Client admin portal support login, DLT portal</td><td>Change the password, end open sessions</td><td>Our product: yes, once the API exists. Others: manual task.</td></tr>
+      <tr><td>Shared owner account</td><td>Company GitHub or Google Console owner email</td><td>Change the password, sign out all sessions, remove SSH keys, tokens and apps the person added, generate new recovery codes</td><td>Manual checklist</td></tr>
+      <tr><td>Organisation account access</td><td>A developer's company-issued GitHub account added to a project's repositories</td><td>Remove them from that project's repository team</td><td>Automatic through a GitHub connection, or manual with proof. Either way it is checked daily (section 8).</td></tr>
+      <tr><td>API key or token</td><td>Payment gateway key, OneSignal REST key</td><td>Create a new key, update the apps that use it, delete the old key</td><td>Manual checklist</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>Personal accounts are not allowed. Everyone uses company-issued accounts. Access to each project's code is given and removed through the Vault (section 8). The GitHub owner account stays with the committee only.</p>
+
+  <h3>When someone leaves</h3>
+  <p>The Vault knows exactly which logins each person held and which ones they actually revealed. So when a person is marked inactive, only those logins need changing. If they followed 5 clients, that's those 5, not all 150.</p>
+  <figure>
+    <div class="scroll">
+    <svg class="dg" viewBox="0 0 920 240" role="img" aria-label="A user marked inactive loses all Vault access instantly. The Vault lists only the logins they held. Logins on our own product portals can be changed in one click; logins at other providers become change tasks with a link. Both stay on the ISO dashboard until done.">
+      <defs><marker id="m10" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ah"/></marker></defs>
+      <rect x="20" y="88" width="160" height="64" rx="8" class="bx"/><text x="100" y="115" class="t c">User leaves</text><text x="100" y="134" class="ts c">marked inactive</text>
+      <rect x="210" y="88" width="180" height="64" rx="8" class="bx-acc"/><text x="300" y="115" class="t tb c">Vault, instantly</text><text x="300" y="134" class="ts c">access removed, logged out</text>
+      <rect x="420" y="88" width="170" height="64" rx="8" class="bx"/><text x="505" y="115" class="t c">Affected logins</text><text x="505" y="134" class="ts c">only what they held</text>
+      <rect x="640" y="20" width="260" height="64" rx="8" class="bx-acc"/><text x="770" y="47" class="t tb c">Our product portals</text><text x="770" y="66" class="ts c">one click: change those 5 only</text>
+      <rect x="640" y="156" width="260" height="64" rx="8" class="bx-sec"/><text x="770" y="183" class="t tb c">Other providers</text><text x="770" y="202" class="ts c">AWS, DLT…: change task + link</text>
+      <line x1="182" y1="120" x2="206" y2="120" class="ar" marker-end="url(#m10)"/>
+      <line x1="392" y1="120" x2="416" y2="120" class="ar" marker-end="url(#m10)"/>
+      <line x1="592" y1="112" x2="636" y2="56" class="ar" marker-end="url(#m10)"/>
+      <text x="622" y="78" class="ts" text-anchor="end">automatic</text>
+      <line x1="592" y1="128" x2="636" y2="184" class="ar" marker-end="url(#m10)"/>
+      <text x="622" y="170" class="ts" text-anchor="end">manual</text>
+    </svg>
+    </div>
+    <figcaption>"One click" works for our own products: the custodian's browser creates new passwords, updates those client portals, and saves the new passwords encrypted. For this, our product needs a small password-change API. Other providers can't be changed automatically, so the Vault tracks them as tasks until they are done.</figcaption>
+  </figure>
+  <p class="note"><b>Moving off the spreadsheet.</b> Treat every password in today's sheet as already exposed. Change each one when it is entered into the Vault, client by client. Once all are moved, delete the sheet. Until then the Vault shows which clients are still on old passwords.</p>
+
+  <h3>Reports and alerts for ISO</h3>
+  <div class="tbl">
+  <table>
+    <thead><tr><th scope="col">Report</th><th scope="col">Shows</th></tr></thead>
+    <tbody>
+      <tr><td>Access register</td><td>For every asset, client or person: who holds which login, who approved it (custodian, ISO), from and until, last revealed. Export to Excel or PDF for the audit. No passwords.</td></tr>
+      <tr><td>Pending password changes</td><td>Every change task after an exit or expiry, its age and owner</td></tr>
+      <tr><td>Password age</td><td>How old each login's password is, for later rotation rules</td></tr>
+      <tr><td>Leavers</td><td>Each person who left, the logins they held, and whether each one is changed</td></tr>
+      <tr><td>Reveal log</td><td>Who revealed what, when and why</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p><b>Emails to the ISO manager:</b> a password change not done in time (daily until closed), a request waiting for their approval, a Super Admin or root reveal, a login from outside the VPN, and a monthly summary.</p>
+</section>
+
+<section id="custodian" aria-labelledby="h6c">
+  <span class="eyebrow">Question 6 · explained</span>
+  <h2 id="h6c">Should custodians be able to reveal passwords?</h2>
+  <p>Take one asset, the Client A admin portal, with 4 logins and Custodian 1 in charge.</p>
+  <div class="tbl">
+  <table>
+    <thead><tr><th scope="col"></th><th scope="col">A · Custodian holds the keys (suggested)</th><th scope="col">B · Custodian only approves</th></tr></thead>
+    <tbody>
+      <tr><td>Like</td><td>A locker owner who has the keys and decides who gets a copy</td><td>A manager who signs the form, while someone else hands over the key</td></tr>
+      <tr><td>Can reveal the 4 logins</td><td>Yes, logged and visible to ISO</td><td>No, unless given a login like anyone else</td></tr>
+      <tr><td>Can change passwords after an exit</td><td>Yes, directly</td><td>No, needs another person who holds the key</td></tr>
+      <tr><td>Fits Level 2 encryption</td><td>Yes. Only someone holding a key can share it.</td><td>Needs a separate key holder for every asset, which means more people with access</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>A is safer in practice: fewer people hold keys, and with ISO approval and the reveal log, every custodian reveal is still checked.</p>
+</section>
+
+<section id="product" aria-labelledby="h7p">
+  <span class="eyebrow">For the product team</span>
+  <h2 id="h7p">What our product's client admin portal needs</h2>
+  <p>We have 150+ live clients. The fewer shared logins there are, and the more of the work the Vault can do in one step, the safer this gets. Phase 1 starts now. Phase 2 is recommended next.</p>
+  <div class="tbl">
+  <table>
+    <thead><tr><th scope="col">Phase</th><th scope="col">Requirement</th><th scope="col">Why</th></tr></thead>
+    <tbody>
+      <tr><td><b>1 · now</b></td><td><b>Password-change API.</b> Changes one named login on one client's portal. Accepts calls only from the Vault, with a per-client service key, a signed request and the VPN address. Never logs the password. Ends that login's open sessions.</td><td>One-click change of only the logins a leaver held</td></tr>
+      <tr><td><b>1 · now</b></td><td><b>2FA (authenticator app)</b> on admin and staff logins, required for Super Admin. Includes recovery codes, plus an API to reset 2FA for a login. The new 2FA secret is saved encrypted in the Vault.</td><td>A leaked password alone is no longer enough</td></tr>
+      <tr><td>2</td><td><b>Named accounts</b> for each Logimax staff member in a client portal, instead of one shared Support or Implementation login</td><td>Exit becomes "disable one account", and the client's logs show who did what</td></tr>
+      <tr><td>2</td><td><b>One staff login for all portals (SSO).</b> Logimax staff sign in to any client portal through one company identity.</td><td>Disable once and the person is blocked in all 150 portals</td></tr>
+      <tr><td>2</td><td><b>Disable-user and sign-out-all-sessions API</b></td><td>Closes door 2 immediately</td></tr>
+      <tr><td>2</td><td><b>Login audit</b>: who logged in to which portal, when and from which IP, readable by the Vault</td><td>Evidence for ISO; spots logins after an exit</td></tr>
+      <tr><td>2</td><td><b>Staff logins only from the company VPN</b>, plus lockout after repeated failed logins</td><td>A leaked staff password can't be used from outside</td></tr>
+      <tr><td>2</td><td><b>Password rules</b>: minimum length, no reuse of recent passwords</td><td>Enables rotation rules later</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p class="note"><b>Keeping Level 2 intact.</b> In the one-click change, the custodian's browser creates the new password and calls the portal's API over the VPN. The new password never passes through the Vault server in readable form.</p>
+</section>
+
+<section id="github" aria-labelledby="h8g">
+  <span class="eyebrow">Question 8 · ISO rule</span>
+  <h2 id="h8g">Project-wise GitHub access, enforced</h2>
+  <div class="ans">
+    <p>Today every developer can open every project. The rule: a developer gets a project's code only while working on it, and loses it at the end date. Recording manual work isn't enough to make this strict. Ticking "removed" can be done without removing anything. So the Vault <b>checks GitHub itself every day</b> and compares it with what was approved. Any difference goes to ISO.</p>
+  </div>
+  <figure>
+    <div class="scroll">
+    <svg class="dg" viewBox="0 0 920 280" role="img" aria-label="A developer requests project access, the lead and ISO approve, the developer is added to the project's repository team, works until the end date, and is removed. Every day the Vault compares the approved register with who really has access in GitHub, and any mismatch alerts ISO.">
+      <defs><marker id="m12" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ah"/></marker></defs>
+      <text x="20" y="22" class="t tb">Access for one project</text>
+      <rect x="20" y="36" width="160" height="60" rx="8" class="bx"/><text x="100" y="62" class="t c">Developer requests</text><text x="100" y="81" class="ts c">project, until when</text>
+      <rect x="200" y="36" width="160" height="60" rx="8" class="bx-sec"/><text x="280" y="62" class="t c">Lead + ISO approve</text><text x="280" y="81" class="ts c">layers per settings</text>
+      <rect x="380" y="36" width="160" height="60" rx="8" class="bx-acc"/><text x="460" y="62" class="t c">Added to repo team</text><text x="460" y="81" class="ts c">auto, or manual + proof</text>
+      <rect x="560" y="36" width="160" height="60" rx="8" class="bx"/><text x="640" y="62" class="t c">Works on project</text><text x="640" y="81" class="ts c">extend in one click</text>
+      <rect x="740" y="36" width="160" height="60" rx="8" class="bx-sec"/><text x="820" y="62" class="t c">Removed at end date</text><text x="820" y="81" class="ts c">auto, or manual + proof</text>
+      <line x1="182" y1="66" x2="196" y2="66" class="ar" marker-end="url(#m12)"/>
+      <line x1="362" y1="66" x2="376" y2="66" class="ar" marker-end="url(#m12)"/>
+      <line x1="542" y1="66" x2="556" y2="66" class="ar" marker-end="url(#m12)"/>
+      <line x1="722" y1="66" x2="736" y2="66" class="ar" marker-end="url(#m12)"/>
+
+      <text x="20" y="138" class="t tb">Every day: the strict part</text>
+      <rect x="20" y="152" width="220" height="48" rx="8" class="bx"/><text x="130" y="173" class="t c">Approved register</text><text x="130" y="190" class="ts c">who should have access</text>
+      <rect x="20" y="214" width="220" height="48" rx="8" class="bx"/><text x="130" y="235" class="t c">GitHub, read by Vault</text><text x="130" y="252" class="ts c">who really has access</text>
+      <rect x="300" y="178" width="200" height="60" rx="8" class="bx-acc"/><text x="400" y="204" class="t tb c">Daily check</text><text x="400" y="223" class="ts c">compare the two lists</text>
+      <rect x="560" y="178" width="340" height="60" rx="8" class="band-bad"/><text x="730" y="204" class="t c">Any mismatch → ISO alert</text><text x="730" y="223" class="ts c">access with no approval, or not removed on time</text>
+      <line x1="242" y1="178" x2="296" y2="198" class="ar" marker-end="url(#m12)"/>
+      <line x1="242" y1="238" x2="296" y2="220" class="ar" marker-end="url(#m12)"/>
+      <line x1="502" y1="208" x2="556" y2="208" class="ar" marker-end="url(#m12)"/>
+    </svg>
+    </div>
+    <figcaption>A manual removal counts as done only after the next daily check confirms it in GitHub. The report shows who removed it, when, the proof attached, and "verified by daily check".</figcaption>
+  </figure>
+
+  <h3>GitHub organisation settings that make it work</h3>
+  <ul class="plain">
+    <li>Members get <b>no access</b> to repositories by default. Access comes only through one team per project.</li>
+    <li>2FA required for every member.</li>
+    <li>Only the committee are organisation owners. Developers are never owners.</li>
+    <li>Adding or removing team members is done only through the Vault's approved flow.</li>
+  </ul>
+
+  <h3>Automatic or manual</h3>
+  <div class="tbl">
+  <table>
+    <thead><tr><th scope="col"></th><th scope="col">Manual with proof</th><th scope="col">Automatic (suggested)</th></tr></thead>
+    <tbody>
+      <tr><td>Grant</td><td>Owner adds the developer in GitHub, then attaches proof in the Vault</td><td>Vault adds them to the team when the last approval is given</td></tr>
+      <tr><td>Remove</td><td>Owner removes them, then attaches proof; overdue → ISO alert</td><td>Vault removes them on the end date</td></tr>
+      <tr><td>Daily check</td><td>Yes</td><td>Yes</td></tr>
+      <tr><td>Setup</td><td>Read-only GitHub connection</td><td>A GitHub App limited to managing members and teams. It cannot read code. Its key is kept in AWS Secrets Manager.</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3>Reports for ISO</h3>
+  <ul class="plain">
+    <li><b>GitHub access register:</b> per developer and per project: requested, approved by, from, until, removed on, removed by, proof, verified.</li>
+    <li><b>Mismatch report:</b> access in GitHub with no approval, and removals overdue. ISO is alerted daily until it's resolved.</li>
+    <li><b>Quarterly review:</b> project leads confirm who still needs each project.</li>
+  </ul>
+
+  <h3>Making it easy for developers</h3>
+  <p>Developers push back when access is slow. These keep it quick without loosening the rule:</p>
+  <ul class="plain">
+    <li>A request takes under a minute: pick the project, pick the end date, give a reason.</li>
+    <li>Developers already assigned to the project get the request pre-filled, and the lead approves it in one click.</li>
+    <li>With the automatic option, access arrives as soon as the last approval is given.</li>
+    <li>A reminder comes 3 days before the end date, and an extension is one click (same approvals).</li>
+    <li>Emergency access: a lead can give 24 hours straight away. Approvals follow the next working day, and ISO sees it.</li>
+  </ul>
+  <p class="note"><b>One limit.</b> Removing access stops new pulls and pushes. Code a developer already cloned to their laptop stays there. That part is covered by the NDA and the laptop policy, not by GitHub.</p>
+</section>
+
+<section id="separate" aria-labelledby="h9s">
+  <span class="eyebrow">Question 9</span>
+  <h2 id="h9s">A separate system, maintained on its own</h2>
+  <p>The Vault shares nothing with PM: no code, no menus, no database, no login, no deployment. It talks to PM only through a small sync. Every connection starts from the Vault, and PM never connects into the Vault.</p>
+  <div class="tbl">
+  <table>
+    <thead><tr><th scope="col">Part</th><th scope="col">Vault</th><th scope="col">PM</th></tr></thead>
+    <tbody>
+      <tr><td>Source code</td><td>Its own repository, its own backend and frontend</td><td>Unchanged</td></tr>
+      <tr><td>Menus, users, roles</td><td>Its own sidebar, users, roles and permission checks</td><td>Unchanged</td></tr>
+      <tr><td>Database</td><td>Its own database in its own AWS account</td><td>Unchanged; the CIM tables are never touched</td></tr>
+      <tr><td>Login</td><td>Vault username, password and 2FA</td><td>PM login gives no Vault access</td></tr>
+      <tr><td>Release</td><td>Its own pipeline, with code review and admin approval</td><td>Unchanged</td></tr>
+      <tr><td>Security reviews</td><td>Its own dependency scans and pen-tests</td><td>Separate</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <h3>The only links between them</h3>
+  <ul class="plain">
+    <li><b>Vault → PM (send):</b> asset name, category, client and expiry date, for PM's client page and reminders. Never URLs, usernames or passwords.</li>
+    <li><b>Client list (read):</b> the Vault reads client names from PM with a read-only service account, so nobody types them twice. Until PM is touched, clients can come in through a scheduled export.</li>
+  </ul>
+  <p class="note"><b>Old PM draft.</b> The Client Assets code drafted inside PM in November does not fit this design and will not be used. It is still uncommitted in the PM working folder and can be deleted whenever you say.</p>
+</section>
+
+<section id="aws" aria-labelledby="h-aws">
+  <span class="eyebrow">Hosting</span>
+  <h2 id="h-aws">Which AWS servers to take</h2>
+  <p>Start small; the user count is low. Everything sits in a <b>separate AWS account</b> that developers can't log in to, in the Mumbai region.</p>
+  <figure>
+    <div class="scroll">
+    <svg class="dg" viewBox="0 0 920 370" role="img" aria-label="Users and the PM server reach the Vault through a web firewall and load balancer. The app server and database sit in a private network. The app server uses KMS, Secrets Manager, S3, SES and CloudTrail with GuardDuty.">
+      <defs><marker id="m6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ah"/></marker></defs>
+      <rect x="150" y="14" width="760" height="346" rx="14" class="zone"/>
+      <text x="170" y="36" class="lbl">SEPARATE AWS ACCOUNT · MUMBAI REGION</text>
+      <rect x="10" y="80" width="120" height="52" rx="8" class="bx"/><text x="70" y="102" class="t c">Vault users</text><text x="70" y="120" class="ts c">browser + 2FA</text>
+      <rect x="10" y="250" width="120" height="52" rx="8" class="bx"/><text x="70" y="272" class="t c">PM server</text><text x="70" y="290" class="ts c">summary only</text>
+      <rect x="176" y="150" width="148" height="72" rx="8" class="bx"/><text x="250" y="176" class="t c">Firewall (WAF)</text><text x="250" y="194" class="ts c">+ load balancer</text><text x="250" y="210" class="ts c">HTTPS only</text>
+      <line x1="130" y1="108" x2="174" y2="166" class="ar" marker-end="url(#m6)"/>
+      <text x="146" y="152" class="ts" text-anchor="end">HTTPS</text>
+      <line x1="130" y1="274" x2="174" y2="208" class="ar" marker-end="url(#m6)"/>
+      <text x="128" y="240" class="ts" text-anchor="end">read-only API</text>
+
+      <rect x="350" y="54" width="290" height="290" rx="12" class="zone2"/>
+      <text x="366" y="76" class="lbl">PRIVATE NETWORK</text>
+      <rect x="372" y="96" width="246" height="60" rx="8" class="bx-acc"/><text x="495" y="120" class="t tb c">App server (EC2)</text><text x="495" y="140" class="ts c">Vault web app + API</text>
+      <rect x="372" y="236" width="246" height="60" rx="8" class="bx"/><text x="495" y="260" class="t tb c">Database (RDS MySQL)</text><text x="495" y="280" class="ts c">encrypted, daily backups</text>
+      <line x1="326" y1="180" x2="370" y2="134" class="ar" marker-end="url(#m6)"/>
+      <line x1="495" y1="158" x2="495" y2="232" class="ar" marker-end="url(#m6)"/>
+      <text x="505" y="200" class="ts">private only</text>
+
+      <line x1="618" y1="126" x2="666" y2="126" class="ar"/>
+      <line x1="666" y1="79" x2="666" y2="295" class="ar"/>
+      <line x1="666" y1="79" x2="686" y2="79" class="ar" marker-end="url(#m6)"/>
+      <line x1="666" y1="133" x2="686" y2="133" class="ar" marker-end="url(#m6)"/>
+      <line x1="666" y1="187" x2="686" y2="187" class="ar" marker-end="url(#m6)"/>
+      <line x1="666" y1="241" x2="686" y2="241" class="ar" marker-end="url(#m6)"/>
+      <line x1="666" y1="295" x2="686" y2="295" class="ar" marker-end="url(#m6)"/>
+      <rect x="690" y="56" width="206" height="46" rx="8" class="bx"/><text x="793" y="75" class="t c">KMS</text><text x="793" y="93" class="ts c">key service</text>
+      <rect x="690" y="110" width="206" height="46" rx="8" class="bx"/><text x="793" y="129" class="t c">Secrets Manager</text><text x="793" y="147" class="ts c">DB + app passwords</text>
+      <rect x="690" y="164" width="206" height="46" rx="8" class="bx"/><text x="793" y="183" class="t c">S3, encrypted</text><text x="793" y="201" class="ts c">files + backups</text>
+      <rect x="690" y="218" width="206" height="46" rx="8" class="bx"/><text x="793" y="237" class="t c">SES</text><text x="793" y="255" class="ts c">email reminders</text>
+      <rect x="690" y="272" width="206" height="46" rx="8" class="bx"/><text x="793" y="291" class="t c">CloudTrail + GuardDuty</text><text x="793" y="309" class="ts c">activity log, threat alerts</text>
+    </svg>
+    </div>
+    <figcaption>Admins reach the server through AWS Session Manager. No SSH port is open to the internet. Passwords are already encrypted in the browser; KMS adds a second layer for disks, backups and files.</figcaption>
+  </figure>
+  <div class="tbl">
+  <table>
+    <thead><tr><th scope="col">Component</th><th scope="col">Start with</th><th scope="col">Why</th></tr></thead>
+    <tbody>
+      <tr><td>Separate AWS account</td><td>1, under AWS Organizations</td><td>Developers get no login here</td></tr>
+      <tr><td>App server: EC2</td><td><code>t4g.small</code> (2 vCPU, 2 GB), private subnet</td><td>Runs the Vault web app and API</td></tr>
+      <tr><td>Load balancer + WAF + certificate</td><td>1 ALB, AWS WAF, free ACM certificate</td><td>HTTPS, blocks common attacks, optional office-IP rule</td></tr>
+      <tr><td>Database: RDS MySQL 8</td><td><code>db.t4g.micro</code>, 20 GB, encrypted, 7-day backups</td><td>Same engine the team already knows; Multi-AZ later if needed</td></tr>
+      <tr><td>KMS + Secrets Manager</td><td>1–2 keys, a few secrets</td><td>Disk, backup and server-secret encryption</td></tr>
+      <tr><td>S3</td><td>1 bucket, versioned, encrypted</td><td>Secret files (already browser-encrypted) and backups</td></tr>
+      <tr><td>SES</td><td>Email sending</td><td>Reminders and security alerts</td></tr>
+      <tr><td>CloudTrail, GuardDuty, CloudWatch, AWS Backup</td><td>On from day one</td><td>Who changed what in AWS, threat alerts, restores</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p><b>Rough cost:</b> about USD 90–150 a month at this size, mostly the load balancer, NAT/VPC endpoints and the database. This is an estimate. Confirm it in the AWS Pricing Calculator before approval.</p>
+</section>
+
+<section id="recovery" aria-labelledby="h-rec">
+  <span class="eyebrow">Recovery key</span>
+  <h2 id="h-rec">Who holds the recovery key</h2>
+  <p class="q">"2 Director means, MD's a?"</p>
+  <div class="ans">
+    <p>It doesn't have to be the MD. The key is split into <b>3 parts</b>, and <b>any 2</b> can approve a recovery. If one person is travelling or leaves, recovery still works.</p>
+    <ul class="plain">
+      <li>Holders are named at setup; for now they are Person 1, Person 2 and Person 3. Suggested: the MD, one Director, and one senior person you trust.</li>
+      <li>Holders must not be developers or AWS admins. That way no single person can both change the system and unlock it.</li>
+      <li>Each part is kept offline: a printed sheet in a sealed envelope in a safe, or a hardware security key.</li>
+      <li>When a holder leaves, the key is split again and the old parts stop working.</li>
+    </ul>
+  </div>
+</section>
+
+<section id="reminders" aria-labelledby="h-rem">
+  <span class="eyebrow">Reminders</span>
+  <h2 id="h-rem">Expiry reminders on every channel, chosen in settings</h2>
+  <p>Vault notification, email and PM notification come first. WhatsApp isn't integrated in the company yet, so it is added when that integration is ready. Each reminder rule picks its own days, recipients and channels. A category can override the default rule, and an asset can override its category.</p>
+  <div class="tbl">
+  <table>
+    <thead><tr><th scope="col">Setting</th><th scope="col">Choices</th></tr></thead>
+    <tbody>
+      <tr><td>Days before expiry</td><td>Any list, e.g. 30, 15, 7, 1, plus "on the day" and "overdue every 3 days"</td></tr>
+      <tr><td>Recipients</td><td>Asset owner, assigned person, a role, named users</td></tr>
+      <tr><td>Channels</td><td>Vault · Email · PM notification · WhatsApp (any combination)</td></tr>
+      <tr><td>Message content</td><td>Asset name, owner, expiry date and a Vault link only. Never URLs, usernames or passwords.</td></tr>
+      <tr><td>Stop</td><td>When someone marks the asset renewed and enters the new expiry date</td></tr>
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<section id="next" aria-labelledby="h-next">
+  <span class="eyebrow">Next step</span>
+  <h2 id="h-next">Screens for the prototype</h2>
+  <p>The open questions are answered. The clickable prototype will cover these screens:</p>
+  <ol class="next">
+    <li>Login with 2FA, and the outside-VPN warning</li>
+    <li>Dashboard: expiring soon, overdue exit tasks, pending approvals</li>
+    <li>Clients and assets: list, asset detail with revealable and locked logins, Request access</li>
+    <li>Add or edit an asset from a template (DLT, Server, Client admin portal)</li>
+    <li>Reveal with a fresh 2FA code and a reason</li>
+    <li>Approvals inbox for custodians and the ISO manager</li>
+    <li>Leaver flow: mark inactive, affected logins, one-click change, exit checklist tasks</li>
+    <li>ISO reports: access register, pending tasks, leavers, reveal log</li>
+    <li>GitHub project access: request, approve, extend, daily check results and mismatches</li>
+    <li>Masters: categories, template builder with access type and exit checklist, committees, teams, option lists</li>
+    <li>Settings: reminder rules, alert days, VPN exceptions, recovery key holders</li>
+  </ol>
+</section>
+</div>
+
+</body>
+</html>

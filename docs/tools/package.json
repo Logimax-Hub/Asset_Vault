@@ -1,0 +1,12 @@
+{
+  "name": "asset-vault-docs",
+  "private": true,
+  "description": "Builds the Asset Vault project documents (HTML + Word) from one content source.",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "dependencies": {
+    "docx": "9.5.1"
+  }
+}

@@ -1,0 +1,1499 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Asset Vault Prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: demo strip on top, dark teal sidebar + working area; sidebar folds into a scrolling top nav on phones */
+:root{
+  --bg:#f3f6f5; --surface:#ffffff; --surface-2:#edf2f1; --fg:#13201e; --fg-2:#4b5c59; --fg-3:#6c7e7a; --line:#d5dfdd;
+  --acc:#0e6a61; --acc-fg:#ffffff; --acc-soft:#dff0ec;
+  --warn:#9a5200; --warn-soft:#fcefd9; --bad:#b42318; --bad-soft:#fdecea; --good:#1c7a3d; --good-soft:#e3f4e8;
+  --side-bg:#0f2b28; --side-fg:#c3d9d4; --side-strong:#ffffff; --side-active:#1d4a45; --side-line:#24413d;
+  --demo-bg:#fff7e6; --demo-fg:#6b4300; --scrim:rgba(6,18,16,.55);
+  --f-display:"Space Grotesk",ui-sans-serif,system-ui,sans-serif;
+  --f-body:"Inter",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0d1413; --surface:#151f1e; --surface-2:#1b2826; --fg:#e3ecea; --fg-2:#a3b5b1; --fg-3:#7d908c; --line:#2b3a38;
+  --acc:#5ec6b8; --acc-fg:#062420; --acc-soft:#153330;
+  --warn:#f0b25c; --warn-soft:#3a2a12; --bad:#f2857a; --bad-soft:#3a1a17; --good:#71d095; --good-soft:#173222;
+  --side-bg:#091211; --side-fg:#b9cfca; --side-strong:#ffffff; --side-active:#17302d; --side-line:#1a2a28;
+  --demo-bg:#2c2210; --demo-fg:#f0c77c; --scrim:rgba(0,0,0,.6); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0d1413; --surface:#151f1e; --surface-2:#1b2826; --fg:#e3ecea; --fg-2:#a3b5b1; --fg-3:#7d908c; --line:#2b3a38;
+  --acc:#5ec6b8; --acc-fg:#062420; --acc-soft:#153330;
+  --warn:#f0b25c; --warn-soft:#3a2a12; --bad:#f2857a; --bad-soft:#3a1a17; --good:#71d095; --good-soft:#173222;
+  --side-bg:#091211; --side-fg:#b9cfca; --side-strong:#ffffff; --side-active:#17302d; --side-line:#1a2a28;
+  --demo-bg:#2c2210; --demo-fg:#f0c77c; --scrim:rgba(0,0,0,.6); color-scheme:dark}
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14px;line-height:1.5}
+h1,h2,h3{font-family:var(--f-display);margin:0;text-wrap:balance;line-height:1.25}
+a{color:var(--acc)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.mono{font-family:var(--f-mono);font-size:12.5px}
+.muted{color:var(--fg-3)}
+.nowrap{white-space:nowrap}
+.ico{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-2px;flex-shrink:0}
+
+.demo{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;background:var(--demo-bg);color:var(--demo-fg);font-size:13px;
+  padding-block:8px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));border-bottom:1px solid var(--line)}
+.demo-tag{font-family:var(--f-mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;font-weight:500}
+.demo .in{height:30px;font-size:13px}
+.tog{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+
+.app{display:grid;grid-template-columns:236px minmax(0,1fr);min-height:calc(100vh - 48px)}
+.side{background:var(--side-bg);color:var(--side-fg);padding:18px 12px;display:flex;flex-direction:column;gap:6px}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--f-display);font-weight:700;font-size:18px;color:var(--side-strong);padding:2px 8px 14px}
+.logo{width:28px;height:28px;border-radius:8px;background:var(--acc);display:inline-flex;align-items:center;justify-content:center;color:var(--acc-fg)}
+.logo .ico{width:16px;height:16px}
+.nav{display:flex;flex-direction:column;gap:2px}
+.nav a{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 12px;border-radius:8px;color:var(--side-fg);text-decoration:none;font-size:14px}
+.nav a:hover{background:var(--side-active)}
+.nav a.on{background:var(--side-active);color:var(--side-strong);font-weight:600}
+.badge{font-family:var(--f-mono);font-size:11px;background:var(--warn-soft);color:var(--warn);border-radius:999px;padding:0 7px;line-height:18px}
+.who{margin-top:auto;border-top:1px solid var(--side-line);padding:14px 8px 0;display:flex;flex-direction:column;gap:2px;font-size:13px}
+.who b{color:var(--side-strong);font-size:14px}
+.who button{margin-top:8px;align-self:flex-start;background:none;border:1px solid var(--side-line);color:var(--side-fg);border-radius:8px;padding:5px 10px;font:inherit;cursor:pointer}
+
+.main{min-width:0;display:flex;flex-direction:column;gap:16px;padding-block:24px 56px;padding-left:max(16px,24px);padding-right:max(16px,env(safe-area-inset-right,0px),24px)}
+.ph{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px}
+.ph h1{font-size:26px;font-weight:700}
+.sub{color:var(--fg-2);margin:2px 0 0;font-size:14px;max-width:72ch}
+.acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.crumb{font-size:13px;color:var(--fg-3)}
+.crumb a{color:var(--fg-2);text-decoration:none}
+.crumb a:hover{color:var(--acc)}
+.banner{padding:10px 14px;border-radius:10px;font-size:14px}
+.banner.warn{background:var(--warn-soft);color:var(--warn)}
+
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px;align-items:start}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 18px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.card.flush{padding:0;gap:0}
+.ct{font-size:16px;font-weight:600;display:flex;align-items:center;gap:8px}
+.ct.pad{padding:14px 18px}
+.count{font-family:var(--f-mono);font-size:11.5px;font-weight:500;background:var(--surface-2);color:var(--fg-2);border-radius:999px;padding:1px 8px}
+.list{display:flex;flex-direction:column}
+.li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line);color:inherit;text-decoration:none}
+.li:first-child{border-top:0;padding-top:2px}
+.li > span:first-child{display:flex;flex-direction:column;min-width:0}
+.li small{color:var(--fg-2);font-size:12.5px}
+a.li:hover b{color:var(--acc)}
+.empty{color:var(--fg-3);font-size:13.5px;margin:0}
+
+.chip{display:inline-flex;align-items:center;gap:4px;min-height:22px;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:500;background:var(--surface-2);color:var(--fg-2);white-space:nowrap}
+.chip.acc{background:var(--acc-soft);color:var(--acc)}
+.chip.warn{background:var(--warn-soft);color:var(--warn)}
+.chip.bad{background:var(--bad-soft);color:var(--bad)}
+.chip.good{background:var(--good-soft);color:var(--good)}
+.chip button{background:none;border:0;color:inherit;cursor:pointer;padding:0 0 0 2px;font-size:14px;line-height:1}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:36px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--fg);font:500 14px var(--f-body);cursor:pointer;text-decoration:none;white-space:nowrap}
+.btn:hover{border-color:var(--acc);color:var(--acc)}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:var(--acc-fg)}
+.btn.pri:hover{filter:brightness(1.08);color:var(--acc-fg)}
+.btn.sm{height:30px;padding:0 10px;font-size:13px}
+.btn.ghost{border-color:transparent;background:transparent}
+.btn.dng{color:var(--bad)}
+.btn.dng:hover{border-color:var(--bad)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.wide{width:100%}
+
+.in{height:36px;border:1px solid var(--line);border-radius:8px;padding:0 10px;background:var(--surface);color:var(--fg);font:400 14px var(--f-body);min-width:0;max-width:100%}
+.in.sm{height:30px;font-size:13px}
+.ta{height:auto;min-height:72px;padding:8px 10px;resize:vertical;width:100%}
+select.in{padding-right:6px}
+input[type="checkbox"],input[type="radio"]{accent-color:var(--acc);width:16px;height:16px}
+
+.filters{display:flex;flex-wrap:wrap;gap:8px}
+.filters .in{flex:1 1 170px}
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);overflow-x:auto}
+.tab{padding:10px 14px;border:0;background:none;color:var(--fg-2);font:500 14px var(--f-body);border-bottom:2px solid transparent;cursor:pointer;white-space:nowrap;display:inline-flex;gap:6px;align-items:center}
+.tab.on{color:var(--acc);border-bottom-color:var(--acc)}
+
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13.5px;font-variant-numeric:tabular-nums}
+th{text-align:left;font-size:12px;color:var(--fg-2);font-weight:600;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:10px;border-bottom:1px solid var(--line);vertical-align:middle}
+tbody tr:last-child td{border-bottom:0}
+td.r,th.r{text-align:right}
+tr.locked td{color:var(--fg-3)}
+
+.arow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 18px;border-top:1px solid var(--line);text-decoration:none;color:inherit;flex-wrap:wrap}
+.arow:hover{background:var(--surface-2)}
+.am{display:flex;flex-direction:column;min-width:0}
+.ab{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+
+dl.dl{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px 20px;margin:0}
+dl.dl dt{font-size:12px;color:var(--fg-2)}
+dl.dl dd{margin:2px 0 0;word-break:break-word;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+dl.one{grid-template-columns:1fr}
+.secret code{background:var(--surface-2);padding:4px 8px;border-radius:6px;word-break:break-all}
+.foot{font-size:12.5px;color:var(--fg-2);margin:0}
+
+.ov{position:fixed;inset:0;background:var(--scrim);display:flex;align-items:center;justify-content:center;z-index:50;
+  padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.modal{background:var(--surface);border:1px solid var(--line);border-radius:14px;max-width:580px;width:100%;max-height:100%;overflow:auto;padding:22px;display:flex;flex-direction:column;gap:12px}
+.modal h2{font-size:20px}
+.form{display:flex;flex-direction:column;gap:12px}
+.form.row{flex-direction:row;flex-wrap:wrap;align-items:center}
+.form.row .in{flex:1 1 140px}
+.fld{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--fg-2);min-width:0}
+.fld > span{font-weight:500}
+.fld .in{width:100%}
+.mf{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.note{padding:10px 12px;border-radius:8px;font-size:13.5px;margin:0}
+.note.warn{background:var(--warn-soft);color:var(--warn)}
+.note.bad{background:var(--bad-soft);color:var(--bad)}
+.note.acc{background:var(--acc-soft);color:var(--acc)}
+.hint{font-size:12.5px;color:var(--fg-3);margin:0}
+.err{color:var(--bad);font-size:13.5px;margin:0}
+.h3{font-size:15px;font-weight:600}
+
+.trail{list-style:none;display:flex;flex-wrap:wrap;gap:6px;padding:0;margin:0}
+.trail li{display:flex;flex-direction:column;padding:6px 10px;border:1px solid var(--line);border-radius:8px;font-size:12.5px;min-width:120px}
+.trail li.done{border-color:var(--good);background:var(--good-soft)}
+.trail li.now{border-color:var(--warn);background:var(--warn-soft)}
+.trail li.no{border-color:var(--bad);background:var(--bad-soft)}
+.trail small{color:var(--fg-2)}
+.ap-h{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+
+.steps{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:8px}
+.steps li{display:flex;gap:10px;align-items:center}
+.dot{width:22px;height:22px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;background:var(--good-soft);color:var(--good)}
+.dot.wait{background:var(--warn-soft);color:var(--warn)}
+.ck{display:flex;gap:8px;align-items:center;font-size:14px;cursor:pointer}
+.task{border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+.task-h{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center}
+
+.fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.rowbox{border:1px dashed var(--line);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.rowhead{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;color:var(--fg-2);flex-wrap:wrap}
+.bgrid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px;align-items:start}
+.col{display:flex;flex-direction:column;gap:16px;min-width:0}
+.frow{display:grid;grid-template-columns:minmax(120px,1.4fr) minmax(110px,1fr) auto;gap:8px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.frow.off .in{opacity:.55}
+.flags{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:var(--fg-2);align-items:center}
+.flags label{display:inline-flex;gap:5px;align-items:center;cursor:pointer}
+.chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+
+.login{min-height:calc(100vh - 60px);display:flex;align-items:center;justify-content:center;padding-block:32px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.lcard{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:28px;width:100%;max-width:400px;display:flex;flex-direction:column;gap:16px}
+.lcard .brand{color:var(--fg);padding:0}
+.lcard h1{font-size:22px}
+
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translate(-50%,16px);opacity:0;background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;transition:opacity .2s,transform .2s;z-index:60;max-width:calc(100% - 32px);pointer-events:none}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+
+.subnav{display:flex;flex-direction:column;gap:1px;margin:2px 0 6px 14px;padding-left:6px;border-left:1px solid var(--side-line)}
+.subnav a{font-size:13px;padding:6px 10px}
+.side-h{font-family:var(--f-mono);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--side-fg);opacity:.7;padding:10px 12px 2px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:2px;color:inherit;text-decoration:none;min-width:0}
+a.kpi:hover{border-color:var(--acc)}
+.kpi .l{font-size:12.5px;color:var(--fg-2);font-weight:500}
+.kpi .v{font-family:var(--f-display);font-size:30px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.15;color:var(--fg)}
+.kpi .s{font-size:12px;color:var(--fg-3);display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.bars{display:flex;flex-direction:column;gap:10px}
+.bar{display:grid;grid-template-columns:minmax(110px,170px) minmax(0,1fr) 28px;gap:10px;align-items:center;font-size:13px}
+.bar .track{height:10px;border-radius:0 4px 4px 0;background:var(--surface-2)}
+.bar .fill{display:block;height:100%;background:var(--acc);border-radius:0 4px 4px 0;min-width:4px}
+.bar b{font-variant-numeric:tabular-nums;text-align:right;font-weight:600}
+.checks{display:flex;flex-direction:column}
+.checks .li > span:first-child b{font-weight:500}
+.guide{max-width:1200px;width:100%;margin:0 auto;display:flex;flex-direction:column;gap:20px;padding-block:28px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.guide h1{font-size:30px}
+.rgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:14px;align-items:stretch}
+.rcard{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.rcard h3{font-size:17px}
+.rcard .who-l{font-size:13px;color:var(--fg-2);margin:0}
+.rcard ul{margin:0;padding-left:18px;font-size:13.5px;display:flex;flex-direction:column;gap:3px}
+.rcard .lbl{font-size:11.5px;font-family:var(--f-mono);text-transform:uppercase;letter-spacing:.06em;color:var(--fg-3)}
+.rcard .btn{margin-top:auto}
+.mx td,.mx th{text-align:center}
+.mx td:first-child,.mx th:first-child{text-align:left}
+.yes{color:var(--good);font-weight:600}
+.story{list-style:none;margin:0;padding:0;counter-reset:st;display:flex;flex-direction:column}
+.story li{counter-increment:st;display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.story li:first-child{border-top:0}
+.story li::before{content:counter(st);width:26px;height:26px;border-radius:50%;background:var(--acc-soft);color:var(--acc);font:600 13px var(--f-display);display:inline-flex;align-items:center;justify-content:center}
+.story small{display:block;color:var(--fg-2);font-size:12.5px}
+.colpick{display:flex;flex-direction:column}
+.colpick .row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line)}
+.colpick .row:first-child{border-top:0}
+.pvbox{border:1px dashed var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:12px;background:var(--bg)}
+@media (max-width:1100px){.bgrid{grid-template-columns:1fr}}
+@media (max-width:820px){
+  .app{grid-template-columns:minmax(0,1fr)}
+  .side{min-width:0}
+  .grid{grid-template-columns:minmax(0,1fr)}
+  .side{flex-direction:row;align-items:center;overflow-x:auto;padding-block:8px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));gap:8px}
+  .brand{padding:0 8px 0 0;font-size:15px}
+  .nav{flex-direction:row}
+  .nav a{white-space:nowrap;padding:7px 10px}
+  .subnav{flex-direction:row;margin:0;border:0;padding:0}
+  .side-h{display:none}
+  .bar{grid-template-columns:minmax(90px,120px) minmax(0,1fr) 24px}
+  .story li{grid-template-columns:30px minmax(0,1fr)}
+  .story li .btn{grid-column:2}
+  .who{margin:0;border:0;padding:0;flex-direction:row;align-items:center;gap:8px}
+  .who span,.who b{display:none}
+  .who button{margin:0;white-space:nowrap}
+  .main{padding-block:16px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+  .frow{grid-template-columns:1fr 1fr}
+  .frow > div.nowrap{grid-column:1/-1}
+}
+@media (prefers-reduced-motion:reduce){#toast{transition:none}}
+[hidden]{display:none!important}
+.fs{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:0;display:flex;flex-direction:column;gap:8px;min-width:0}
+.fs legend{font-size:13px;color:var(--fg-2);padding:0 4px}
+.ckrow{display:flex;flex-wrap:wrap;gap:6px 16px}
+.tsub{display:block;font-size:12px;color:var(--fg-3)}
+.qr-row{display:flex;gap:14px;align-items:center}
+.qr{width:104px;height:104px;flex:none;background:#fff;border:1px solid var(--line);border-radius:8px;padding:6px}
+</style>
+</head>
+<body>
+
+<div id="root"></div>
+<div id="modal"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+const TODAY='2026-11-28';
+const BASE=Date.UTC(2026,10,28);
+const PERSONAS={arun:'member',karthik:'member',ravi:'custodian',lakshmi:'iso',mohan:'mgmt',suresh:'admin'};
+const ROLE_LABEL={member:'User',custodian:'Committee member',iso:'ISO manager',mgmt:'Management',admin:'Vault admin'};
+const viewOnly=r=>r==='iso'||r==='admin'||r==='mgmt';
+const STAGE_LABEL={custodian:'Custodian',custodian2:'2nd custodian',lead:'Project lead',iso:'ISO manager'};
+const KIND={access:['Access','acc'],github:['GitHub','acc'],revoke:['Remove access','bad']};
+const TYPES=[['text','Text'],['longtext','Long text'],['number','Number'],['url','URL'],['email','Email'],['phone','Phone'],['date','Date'],['dropdown','Drop-down'],['yesno','Yes / No'],['person','Person'],['secret','Secret'],['secretnote','Secret note']];
+const ACCESS_TYPES=['Shared password','Shared owner account','Organisation account access','API key'];
+const LOCK='<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
+const TICK='<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>';
+const CLOCK='<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+
+let S;
+function seed(){return withScreens({
+ me:'ravi',loggedIn:true,lstep:1,onVpn:true,timer:null,draft:null,
+ f:{q:'',owner:'',client:'',cat:''},cf:{},atab:'wait',rtab:'register',rc:'',gtab:'register',mtab:'categories',btpl:'portal',btab:'form',
+ review:{name:'Q4 2026 access review',start:'2026-11-15',due:'2026-12-31',marks:{'l2|arun':{keep:true,by:'ravi',at:'2026-11-26'},'l3|meena':{keep:true,by:'priya',at:'2026-11-26'},'l9|arun':{keep:true,by:'ravi',at:'2026-11-27'}}},
+ people:{
+  arun:{name:'Arun',title:'Support team',role:'member',teams:['support'],active:true},
+  vijay:{name:'Vijay',title:'Support team',role:'member',teams:['support'],active:true},
+  sanjay:{name:'Sanjay',title:'Support team',role:'member',teams:['support'],active:false,leftOn:'2026-11-20'},
+  meena:{name:'Meena',title:'Implementation team',role:'member',teams:['impl'],active:true},
+  karthik:{name:'Karthik',title:'Developer',role:'member',teams:['dev'],active:true,github:'karthik-co'},
+  nisha:{name:'Nisha',title:'Developer',role:'member',teams:['dev'],active:true,github:'nisha-co'},
+  ravi:{name:'Ravi',title:'Custodian · project lead',role:'custodian',teams:[],active:true,github:'ravi-co'},
+  priya:{name:'Priya',title:'Custodian',role:'custodian',teams:[],active:true},
+  deepak:{name:'Deepak',title:'Custodian',role:'custodian',teams:[],active:true},
+  lakshmi:{name:'Lakshmi',title:'ISO manager',role:'iso',teams:[],active:true},
+  mohan:{name:'Mohan',title:'Director · Management',role:'mgmt',teams:[],active:true},
+  suresh:{name:'Suresh',title:'Vault admin',role:'admin',teams:[],active:true}
+ },
+ nda:{ravi:'2026-10-12',priya:'2026-10-12',deepak:'2026-10-14'},
+ clients:{cA:'Aurum Jewellers',cB:'Kanak Gold',cC:'Navratna Retail',cD:'Silverline Jewels'},
+ cmeta:{cA:{code:'LMX-C001',status:'active',updated:'2026-11-15',src:'Import'},cB:{code:'LMX-C002',status:'active',updated:'2026-11-15',src:'Import'},cC:{code:'LMX-C003',status:'active',updated:'2026-11-15',src:'Import'},cD:{code:'LMX-C004',status:'active',updated:'2026-11-15',src:'Import'}},
+ imports:[{at:'15 Nov 2026, 11:05',by:'Suresh',file:'pm-clients-15-11-2026.csv',added:4,updated:0,same:0,errors:0}],imp:null,
+ committees:[
+  {id:'c1',name:'Client portals committee',members:['ravi','priya'],scope:'All client assets'},
+  {id:'c2',name:'Logimax infra committee',members:['priya','deepak'],scope:'All Logimax assets'},
+  {id:'c3',name:'Engineering committee',members:['ravi','deepak'],scope:'GitHub projects'}],
+ teams:[{id:'support',name:'Support team'},{id:'impl',name:'Implementation team'},{id:'dev',name:'Development team'}],
+ opts:{
+  environment:['Production','Staging','Development','UAT'],
+  loginRole:['Super Admin','Support','Implementation','Development'],
+  serverLogin:['SSH','Database','cPanel','Hosting panel'],
+  provider:['AWS','GoDaddy','Hostinger','Razorpay','Easebuzz','Jio DLT','Airtel DLT','OneSignal'],
+  registrar:['GoDaddy','Namecheap','BigRock']},
+ tpl:[
+  {id:'portal',name:'Client admin portal',owner:'client',access:'Shared password',productApi:true,active:true,
+   exit:['Change the password through the product API','End open sessions'],
+   defaults:[{label:'Super Admin',priv:true},{label:'Support',team:'support'},{label:'Implementation',team:'impl'},{label:'Development',team:'dev'}],
+   sections:[
+    {id:'s1',title:'Portal details',fields:[{id:'url',label:'Admin URL',type:'url',req:true,list:true,search:true},{id:'ver',label:'Product version',type:'text'},{id:'amc',label:'AMC renewal',type:'date',expiry:true}]},
+    {id:'s2',title:'Logins',repeat:true,login:true,fields:[{id:'role',label:'Login',type:'dropdown',opts:'loginRole',req:true},{id:'user',label:'Username',type:'text',req:true},{id:'pw',label:'Password',type:'secret',req:true}]}]},
+  {id:'server',name:'Server',owner:'both',access:'Shared password',active:true,
+   exit:['Change the password or remove the SSH key','End open sessions','Remove any keys the person added'],
+   sections:[
+    {id:'s1',title:'Server details',fields:[{id:'prov',label:'Provider',type:'dropdown',opts:'provider',req:true,list:true},{id:'host',label:'IP / Host',type:'text',search:true},{id:'region',label:'Region',type:'text'},{id:'renew',label:'Plan renewal',type:'date',expiry:true}]},
+    {id:'s2',title:'URLs',repeat:true,fields:[{id:'env',label:'Environment',type:'dropdown',opts:'environment'},{id:'url',label:'URL',type:'url'}]},
+    {id:'s3',title:'Logins',repeat:true,login:true,fields:[{id:'role',label:'Login type',type:'dropdown',opts:'serverLogin',req:true},{id:'env',label:'Environment',type:'dropdown',opts:'environment'},{id:'user',label:'Username',type:'text'},{id:'pw',label:'Password / key',type:'secret'}]}]},
+  {id:'dlt',name:'DLT',owner:'client',access:'Shared password',active:true,
+   exit:['Change the DLT portal password','Check no new users were added'],
+   sections:[
+    {id:'s1',title:'Entity details',fields:[{id:'entity',label:'Entity name',type:'text',req:true,list:true,search:true},{id:'eid',label:'Entity ID',type:'text',req:true,search:true},{id:'url',label:'Portal URL',type:'url'},{id:'hdr',label:'Header / Sender IDs',type:'text'},{id:'exp',label:'Registration expiry',type:'date',expiry:true}]},
+    {id:'s2',title:'Logins',repeat:true,login:true,fields:[{id:'role',label:'Login',type:'text',req:true},{id:'user',label:'Username',type:'text'},{id:'pw',label:'Password',type:'secret'}]}]},
+  {id:'domain',name:'Domain',owner:'logimax',access:'Shared password',active:true,
+   exit:['Change the registrar password','Sign out all sessions'],
+   sections:[
+    {id:'s1',title:'Domain details',fields:[{id:'dom',label:'Domain',type:'text',req:true,list:true,search:true},{id:'reg',label:'Registrar',type:'dropdown',opts:'registrar'},{id:'auto',label:'Auto-renew',type:'yesno'},{id:'exp',label:'Expiry',type:'date',expiry:true}]},
+    {id:'s2',title:'Logins',repeat:true,login:true,fields:[{id:'role',label:'Login',type:'text',req:true},{id:'user',label:'Username',type:'text'},{id:'pw',label:'Password',type:'secret'}]}]},
+  {id:'ghorg',name:'GitHub organisation',owner:'logimax',access:'Shared owner account',active:true,
+   exit:['Change the password','Sign out all sessions','Remove SSH keys, tokens and apps the person added','Generate new recovery codes'],
+   sections:[
+    {id:'s1',title:'Organisation',fields:[{id:'org',label:'Organisation name',type:'text',list:true},{id:'plan',label:'Plan renewal',type:'date',expiry:true}]},
+    {id:'s2',title:'Logins',repeat:true,login:true,fields:[{id:'role',label:'Login',type:'text',req:true},{id:'user',label:'Username',type:'text'},{id:'pw',label:'Password',type:'secret'},{id:'codes',label:'Recovery codes',type:'secretnote'}]}]},
+  {id:'pg',name:'Payment gateway',owner:'client',access:'API key',active:true,
+   exit:['Create a new key','Update the apps that use it','Delete the old key'],
+   sections:[
+    {id:'s1',title:'Account',fields:[{id:'prov',label:'Provider',type:'dropdown',opts:'provider',list:true},{id:'mid',label:'Merchant ID',type:'text',search:true}]},
+    {id:'s2',title:'Keys',repeat:true,login:true,fields:[{id:'role',label:'Key',type:'text',req:true},{id:'user',label:'Key ID',type:'text'},{id:'pw',label:'Key secret',type:'secret'}]}]}
+ ],
+ assets:[
+  {id:'a1',owner:'client',client:'cA',tpl:'portal',name:'Admin portal',committee:'c1',
+   values:{s1:{url:'https://admin.aurum.example',ver:'Retail 5.2',amc:'2027-01-15'}},rows:{},
+   logins:[
+    L('l1',{role:'Super Admin',user:'superadmin'},{pw:'Au#9xT!q2Lm'},true,[]),
+    L('l2',{role:'Support',user:'support.aurum'},{pw:'Sp-7hQ!x4Vn'},false,[H('arun','2027-05-31'),H('vijay','2027-05-31')]),
+    L('l3',{role:'Implementation',user:'impl.aurum'},{pw:'Im-3kP@w8Zr'},false,[H('meena','2027-02-28')]),
+    L('l4',{role:'Development',user:'dev.aurum'},{pw:'Dv-5tL#q1Ys'},false,[H('karthik','2026-12-15')])]},
+  {id:'a2',owner:'client',client:'cA',tpl:'server',name:'Production server',committee:'c1',
+   values:{s1:{prov:'AWS',host:'13.233.x.x',region:'Mumbai',renew:'2026-12-10'}},
+   rows:{s2:[{env:'Production',url:'https://app.aurum.example'},{env:'Staging',url:'https://stg.aurum.example'}]},
+   logins:[
+    L('l5',{role:'SSH',env:'Production',user:'ubuntu'},{pw:'ssh-ed25519 AAAAC3Nz…demo'},true,[]),
+    L('l6',{role:'Database',env:'Production',user:'app_rw'},{pw:'Db!8mQz2Kw'},false,[H('karthik','2026-12-31')])]},
+  {id:'a3',owner:'client',client:'cB',tpl:'portal',name:'Admin portal',committee:'c1',
+   values:{s1:{url:'https://admin.kanak.example',ver:'Retail 5.1',amc:'2027-04-01'}},rows:{},
+   logins:[
+    L('l8',{role:'Super Admin',user:'superadmin'},{pw:'Kg@2wE!9pLs'},true,[]),
+    L('l9',{role:'Support',user:'support.kanak'},{pw:'Ks-6yU#3dQm'},false,[H('arun','2027-05-31')]),
+    L('l10',{role:'Implementation',user:'impl.kanak'},{pw:'Ki-1rB!7zXc'},false,[H('meena','2027-01-31')])]},
+  {id:'a4',owner:'client',client:'cB',tpl:'dlt',name:'DLT registration',committee:'c1',
+   values:{s1:{entity:'Kanak Gold Pvt Ltd',eid:'1101XXXX5521',url:'https://dlt-portal.example',hdr:'KANAKG',exp:'2026-12-20'}},rows:{},
+   logins:[L('l7',{role:'Portal login',user:'kanakgold_dlt'},{pw:'Dl#4rT9!pq'},false,[H('arun','2027-03-31')])]},
+  {id:'a5',owner:'client',client:'cC',tpl:'portal',name:'Admin portal',committee:'c1',
+   values:{s1:{url:'https://admin.navratna.example',ver:'Retail 5.2',amc:'2027-02-10'}},rows:{},
+   logins:[
+    L('l11',{role:'Super Admin',user:'superadmin'},{pw:'Nv#8pO!2wKe'},true,[]),
+    L('l12',{role:'Support',user:'support.navratna'},{pw:'Ns-4tY@6hJu'},false,[H('vijay','2027-05-31')]),
+    L('l13',{role:'Implementation',user:'impl.navratna'},{pw:'Ni-9gF!1sAz'},false,[H('meena','2027-03-31',true)])]},
+  {id:'a6',owner:'client',client:'cD',tpl:'portal',name:'Admin portal',committee:'c1',
+   values:{s1:{url:'https://admin.silverline.example',ver:'Retail 5.0',amc:'2026-12-31'}},rows:{},
+   logins:[
+    L('l14',{role:'Super Admin',user:'superadmin'},{pw:'Sl#3qW!8eRt'},true,[]),
+    L('l15',{role:'Support',user:'support.silverline'},{pw:'Ss-2uI@5oPa'},false,[H('vijay','2027-05-31'),H('arun','2027-05-31')])]},
+  {id:'a7',owner:'client',client:'cD',tpl:'dlt',name:'DLT registration',committee:'c1',
+   values:{s1:{entity:'Silverline Jewels LLP',eid:'1101XXXX7730',url:'https://dlt-portal.example',hdr:'SLVRJW',exp:'2027-06-30'}},rows:{},
+   logins:[L('l16',{role:'Portal login',user:'silverline_dlt'},{pw:'Sd#7kL!4mNb'},false,[H('vijay','2027-05-31')])]},
+  {id:'a8',owner:'logimax',client:null,tpl:'domain',name:'Company website domain',committee:'c2',
+   values:{s1:{dom:'brand-site.example',reg:'GoDaddy',auto:'No',exp:'2026-12-05'}},rows:{},
+   logins:[L('l17',{role:'Registrar account',user:'domains@company.example'},{pw:'Rg#5vB!0cXz'},false,[])]},
+  {id:'a9',owner:'logimax',client:null,tpl:'ghorg',name:'GitHub organisation',committee:'c2',
+   values:{s1:{org:'company-org',plan:'2027-03-01'}},rows:{},
+   logins:[L('l18',{role:'Owner account',user:'owner@company.example'},{pw:'Gh#1aS!9dFg',codes:'a1b2-c3d4 · e5f6-g7h8 · (demo)'},true,[])]},
+  {id:'a10',owner:'client',client:'cA',tpl:'pg',name:'Razorpay',committee:'c1',
+   values:{s1:{prov:'Razorpay',mid:'MID-AUR-2231'}},rows:{},
+   logins:[L('l19',{role:'Live key',user:'rzp_live_XXXX'},{pw:'demo-key-secret-9f3a'},true,[])]}
+ ],
+ approvals:[
+  {id:'ap1',kind:'access',who:'arun',asset:'a1',login:'l3',until:'2026-12-31',reason:'Covering Implementation during the go-live week',stage:'custodian',approvals:[],priv:false,created:'2026-11-27'},
+  {id:'ap2',kind:'github',who:'karthik',project:'retail-erp',until:'2027-01-31',reason:'Sprint 14 bug fixes',stage:'iso',approvals:[{u:'ravi',at:'2026-11-27',stage:'lead'}],created:'2026-11-27'},
+  {id:'ap3',kind:'access',who:'karthik',asset:'a2',login:'l5',until:'2026-12-07',reason:'Server patching window',stage:'custodian2',approvals:[{u:'priya',at:'2026-11-28',stage:'custodian'}],priv:true,created:'2026-11-28'},
+  {id:'ap4',kind:'revoke',who:'meena',by:'ravi',asset:'a5',login:'l13',until:null,reason:'Moved off the Navratna project',stage:'iso',approvals:[],created:'2026-11-27'}
+ ],
+ tasks:[
+  {id:'t1',person:'sanjay',asset:'a4',login:'l7',kind:'manual',steps:['Change the DLT portal password','Check no new users were added'],ticks:[true,false],note:'Password changed 21 Nov. User list check pending.',status:'open',opened:'2026-11-20'},
+  {id:'t2',person:'sanjay',asset:'a1',login:'l2',kind:'product',steps:['Change the password through the product API','End open sessions'],ticks:[true,true],note:'',status:'done',opened:'2026-11-20',closed:'2026-11-20',by:'ravi'}
+ ],
+ audit:[
+  {at:'28 Nov 2026, 09:42',who:'Arun',action:'Revealed',target:'Aurum Jewellers · Admin portal · Support',reason:'Ticket #4821'},
+  {at:'27 Nov 2026, 18:05',who:'Ravi',action:'Revealed (privileged)',target:'Aurum Jewellers · Production server · SSH · Production',reason:'Patching'},
+  {at:'27 Nov 2026, 16:10',who:'Karthik',action:'Reveal refused',target:'Aurum Jewellers · Admin portal · Super Admin',reason:'No access'},
+  {at:'26 Nov 2026, 11:20',who:'Priya',action:'Password changed',target:'Kanak Gold · Admin portal · Support',reason:'Rotation'},
+  {at:'20 Nov 2026, 10:00',who:'Suresh',action:'Marked inactive',target:'Sanjay',reason:'Leaver'}
+ ],
+ gh:{mode:'auto',lastRun:'28 Nov 2026, 06:00',
+  projects:[{id:'retail-erp',name:'Retail ERP'},{id:'ecom-app',name:'E-commerce app'},{id:'crm-mobile',name:'CRM mobile'},{id:'vault',name:'Asset Vault'}],
+  reg:[
+   {id:'g1',dev:'karthik',project:'ecom-app',from:'2026-11-01',until:'2026-12-31',status:'active',by:'ravi',iso:'lakshmi'},
+   {id:'g2',dev:'karthik',project:'crm-mobile',from:'2026-09-01',until:'2026-11-25',status:'active',by:'ravi',iso:'lakshmi'},
+   {id:'g3',dev:'nisha',project:'crm-mobile',from:'2026-10-15',until:'2027-01-15',status:'active',by:'deepak',iso:'lakshmi'},
+   {id:'g4',dev:'nisha',project:'vault',from:'2026-11-10',until:'2027-02-28',status:'active',by:'ravi',iso:'lakshmi'}],
+  actual:{'retail-erp':[],'ecom-app':['karthik-co'],'crm-mobile':['karthik-co','nisha-co'],'vault':['nisha-co','anand-co']},
+  removals:[]},
+ set:{
+  reminders:[
+   {id:'r1',name:'Default',days:'30, 15, 7, 1',to:{owner:true,cust:true,assigned:false,iso:false},ch:{vault:true,email:true,pm:true,wa:false}},
+   {id:'r2',name:'Domains and SSL',days:'60, 30, 15, 7, 1',to:{owner:true,cust:true,assigned:false,iso:true},ch:{vault:true,email:true,pm:false,wa:false}}],
+  alertStd:3,alertPriv:1,alertMgmt:7,autohide:30,idle:15,vpnExempt:['ravi'],holders:['Person 1','Person 2','Person 3']}
+});}
+const SCREENS={
+ portal:{menu:true,label:'Client portals',order:1,desc:'Admin portal of our product at each client, with the logins for each team.',cols:['client','f:s1|url','f:s1|ver','f:s1|amc','logins','committee'],filters:['client','expiry'],group:'none',sort:'client',tiles:true},
+ server:{menu:true,label:'Servers',order:2,desc:'Servers we run for clients and for Logimax.',cols:['owner','name','f:s1|prov','f:s1|host','f:s1|renew','logins'],filters:['owner','f:s1|prov','expiry'],group:'owner',sort:'name',tiles:true},
+ dlt:{menu:true,label:'DLT registrations',order:3,desc:'SMS DLT entity registrations held for clients.',cols:['client','f:s1|entity','f:s1|eid','f:s1|hdr','f:s1|exp','logins'],filters:['client','expiry'],group:'none',sort:'expiry',tiles:true},
+ domain:{menu:true,label:'Domains',order:4,desc:'Domains and their registrar accounts.',cols:['f:s1|dom','f:s1|reg','f:s1|auto','f:s1|exp','logins'],filters:['f:s1|reg','f:s1|auto','expiry'],group:'none',sort:'expiry',tiles:true},
+ pg:{menu:true,label:'Payment gateways',order:5,desc:'Payment gateway accounts and API keys.',cols:['client','f:s1|prov','f:s1|mid','logins','committee'],filters:['client','f:s1|prov'],group:'none',sort:'client',tiles:false},
+ ghorg:{menu:true,label:'GitHub organisation',order:6,desc:'The company GitHub owner account. Project access is under GitHub access.',cols:['f:s1|org','f:s1|plan','logins','committee'],filters:[],group:'none',sort:'name',tiles:false}};
+function withScreens(o){o.tpl.forEach(t=>t.screen=JSON.parse(JSON.stringify(SCREENS[t.id])));
+ o.approvals.push(
+  {id:'ap5',kind:'access',who:'vijay',asset:'a6',login:'l15',until:'2027-05-31',reason:'Support for Silverline go-live',stage:'done',approvals:[{u:'ravi',at:'2026-06-01',stage:'custodian'},{u:'lakshmi',at:'2026-06-01',stage:'iso'}],priv:false,created:'2026-06-01'},
+  {id:'ap6',kind:'revoke',who:'nisha',by:'ravi',asset:'a2',login:'l6',until:null,reason:'Patching finished',stage:'done',approvals:[{u:'lakshmi',at:'2026-11-12',stage:'iso'}],created:'2026-11-11'});
+ o.gh.removals.push({project:'retail-erp',handle:'nisha-co',dev:'nisha',how:'Manual + proof',by:'Ravi',proof:'GitHub audit log screenshot GH-118',verified:true,at:'2026-11-18'});
+ o.tasks.push({id:'t3',person:'nisha',asset:'a2',login:'l6',kind:'manual',steps:['Change the password or remove the SSH key','End open sessions','Remove any keys the person added'],ticks:[true,true,true],note:'DB password rotated, ticket OPS-2291',status:'done',opened:'2026-11-12',closed:'2026-11-13',by:'deepak'});
+ o.audit.push({at:'12 Nov 2026, 15:30',who:'Lakshmi',action:'Access removed',target:'Aurum Jewellers · Production server · Database · Production',reason:'Nisha'});
+ return o;}
+function L(id,vals,secrets,priv,holders){return{id,vals,secrets,priv,holders};}
+function H(u,until,removing){return{u,from:'2026-06-01',until,by:'ravi',iso:'lakshmi',removing:!!removing};}
+
+/* ---------- helpers ---------- */
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>'x'+Math.random().toString(36).slice(2,8);
+const daysTo=s=>Math.round((Date.parse(s+'T00:00:00Z')-BASE)/86400000);
+const addDays=n=>new Date(BASE+n*86400000).toISOString().slice(0,10);
+const fmt=s=>s?new Date(s+'T00:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}):'—';
+function nowStr(){const n=new Date();return '28 Nov 2026, '+String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0');}
+const P=id=>S.people[id];
+const name=id=>P(id)?P(id).name:(id||'—');
+const role=(p)=>{const id=p||S.me;return (S.people[id]&&S.people[id].role)||PERSONAS[id]||'member';};
+const ROLE_HINT={member:'Sees only the assets where a custodian has given them a login.',custodian:'Reveals every login of their committees\' assets, adds assets, and gives access (ISO approves).',iso:'Final approval on every grant and removal, and all reports. Never reveals a password.',mgmt:'Read-only overview and the board report. Never reveals a password.',admin:'Users, masters and settings. No password access unless a custodian also gives them a login.'};
+const clientIds=all=>Object.keys(S.clients).filter(c=>all||S.cmeta[c].status==='active');
+const inScope=(p,a)=>{const s=S.people[p]&&S.people[p].scope;if(!s)return true;if(s.cats!=='all'&&!s.cats.includes(a.tpl))return false;return a.owner==='logimax'?!!s.logimax:(s.clients==='all'||s.clients.includes(a.client));};
+function scopeText(s){if(!s)return 'No limit: whatever custodians give';const c=s.clients==='all'?'All clients':s.clients.length?s.clients.map(x=>S.clients[x]).join(', '):'No clients';return c+(s.logimax?' + Logimax assets':'')+' · '+(s.cats==='all'?'all categories':s.cats.map(x=>tplById(x).name).join(', '));}
+function statusChip(p){return !p.active?chip('Left '+fmt(p.leftOn),''):p.status==='invited'?chip('Invite sent · 2FA not set up','warn'):chip('Active','good');}
+const asset=id=>S.assets.find(a=>a.id===id);
+const tplById=id=>S.tpl.find(t=>t.id===id);
+const tplOf=a=>tplById(a.tpl);
+const getLogin=(a,lid)=>a.logins.find(l=>l.id===lid);
+const ownerName=a=>a.owner==='logimax'?'Logimax':S.clients[a.client];
+const assetTitle=a=>ownerName(a)+' · '+a.name;
+const loginLabel=l=>(l.vals.role||'Login')+(l.vals.env?' · '+l.vals.env:'');
+const committeeOf=a=>S.committees.find(c=>c.id===a.committee);
+const isCust=(p,a)=>committeeOf(a).members.includes(p);
+const activeHold=(p,l)=>l.holders.find(h=>h.u===p&&daysTo(h.until)>=0);
+const canSee=(p,a)=>{const r=role(p);if(viewOnly(r))return true;return isCust(p,a)||a.logins.some(l=>activeHold(p,l));};
+const isSecret=f=>f.type==='secret'||f.type==='secretnote';
+const projName=id=>{const p=S.gh.projects.find(x=>x.id===id);return p?p.name:id;};
+const isLead=p=>S.committees.find(c=>c.id==='c3').members.includes(p);
+const open=x=>!['done','rejected'].includes(x.stage);
+const pendingReq=(p,l)=>S.approvals.find(x=>x.kind==='access'&&x.who===p&&x.login===l.id&&open(x));
+
+function chip(t,k){return `<span class="chip ${k||''}">${esc(t)}</span>`;}
+function expChip(date){if(!date)return '';const n=daysTo(date);
+ if(n<0)return chip(`Expired ${-n} d ago`,'bad');if(n===0)return chip('Expires today','bad');
+ if(n<=7)return chip(`In ${n} days`,'bad');if(n<=30)return chip(`In ${n} days`,'warn');return chip(fmt(date));}
+function head(title,sub,acts){return `<div class="ph"><div><h1>${title}</h1>${sub?`<p class="sub">${sub}</p>`:''}</div><div class="acts">${acts||''}</div></div>`;}
+function card(title,body,count){return `<section class="card"><h2 class="ct">${title}${count!=null?`<span class="count">${count}</span>`:''}</h2>${body}</section>`;}
+function list(items){return `<div class="list">${items.join('')}</div>`;}
+function empty(t){return `<p class="empty">${esc(t)}</p>`;}
+function tabsHTML(tabs,cur,key){return `<div class="tabs" role="tablist">${tabs.map(([k,l,n])=>`<button class="tab ${k===cur?'on':''}" role="tab" aria-selected="${k===cur}" data-act="tab" data-key="${key}" data-v="${k}">${esc(l)}${n?` <span class="count">${n}</span>`:''}</button>`).join('')}</div>`;}
+function noAccess(){return head('No access','')+`<div class="card"><p class="empty">Your role can't open this page. The server checks this too, so hiding the menu is not the only guard.</p></div>`;}
+function expiryFields(a){const t=tplOf(a),r=[];t.sections.filter(s=>!s.repeat).forEach(s=>s.fields.filter(f=>f.expiry&&!f.off).forEach(f=>{const v=(a.values[s.id]||{})[f.id];if(v)r.push({label:f.label,date:v});}));return r;}
+function addAudit(action,target,reason){S.audit.unshift({at:nowStr(),who:name(S.me),action,target,reason:reason||''});}
+function fieldDisplay(f,v){
+ if(v==null||v==='')return '<span class="muted">—</span>';
+ if(f.type==='url')return `<a href="${esc(v)}" target="_blank" rel="noopener">${esc(v)}</a>`;
+ if(f.type==='date')return fmt(v)+(f.expiry?' '+expChip(v):'');
+ if(f.type==='person')return esc(name(v));
+ return esc(v);}
+
+/* ---------- approvals logic ---------- */
+function chain(x){if(x.kind==='access')return x.priv?['custodian','custodian2','iso']:['custodian','iso'];if(x.kind==='github')return['lead','iso'];return['iso'];}
+function canAct(p,x){if(!open(x))return false;const st=x.stage;
+ if(st==='iso')return role(p)==='iso';
+ if(st==='lead')return isLead(p)&&x.who!==p&&!x.approvals.some(y=>y.u===p);
+ const a=asset(x.asset);return isCust(p,a)&&x.who!==p&&!x.approvals.some(y=>y.u===p);}
+function apTitle(x){
+ if(x.kind==='github')return `${name(x.who)} → GitHub · ${projName(x.project)}`;
+ const a=asset(x.asset),l=getLogin(a,x.login);
+ if(x.kind==='revoke')return `Remove ${name(x.who)} from ${assetTitle(a)} · ${loginLabel(l)}`;
+ return `${name(x.who)} → ${assetTitle(a)} · ${loginLabel(l)}`;}
+function exitTask(person,a,l){const t=tplOf(a);S.tasks.unshift({id:uid(),person,asset:a.id,login:l.id,kind:t.productApi?'product':'manual',steps:t.exit.slice(),ticks:t.exit.map(()=>false),note:'',status:'open',opened:TODAY});}
+function finalize(x){
+ if(x.kind==='access'){const a=asset(x.asset),l=getLogin(a,x.login);
+  l.holders=l.holders.filter(h=>h.u!==x.who);
+  const first=x.approvals.find(y=>y.stage!=='iso');
+  l.holders.push({u:x.who,from:TODAY,until:x.until,by:first?first.u:x.by,iso:S.me,removing:false});
+  addAudit('Access granted',`${assetTitle(a)} · ${loginLabel(l)}`,name(x.who)+' until '+fmt(x.until));}
+ else if(x.kind==='github'){
+  const ex=S.gh.reg.find(r=>r.dev===x.who&&r.project===x.project&&r.status==='active');
+  const by=(x.approvals.find(y=>y.stage==='lead')||{}).u;
+  if(ex){ex.until=x.until;}else{S.gh.reg.unshift({id:uid(),dev:x.who,project:x.project,from:TODAY,until:x.until,status:'active',by,iso:S.me,verified:false});}
+  const h=P(x.who).github;const team=S.gh.actual[x.project]||(S.gh.actual[x.project]=[]);if(h&&!team.includes(h))team.push(h);
+  addAudit('GitHub access granted',projName(x.project),name(x.who)+' until '+fmt(x.until));}
+ else{const a=asset(x.asset),l=getLogin(a,x.login);
+  l.holders=l.holders.filter(h=>h.u!==x.who);exitTask(x.who,a,l);
+  addAudit('Access removed',`${assetTitle(a)} · ${loginLabel(l)}`,name(x.who));}}
+function advance(x,until){
+ x.approvals.push({u:S.me,at:TODAY,stage:x.stage});if(until)x.until=until;
+ const ch=chain(x),i=ch.indexOf(x.stage);
+ if(i<ch.length-1){x.stage=ch[i+1];return x.stage;}
+ x.stage='done';finalize(x);return 'done';}
+
+/* ---------- GitHub check ---------- */
+function ghStatus(r){return r.status==='active'&&daysTo(r.until)<0?'ended':r.status;}
+function ghCheck(){const out=[];
+ S.gh.projects.forEach(p=>{(S.gh.actual[p.id]||[]).forEach(h=>{
+  const dev=Object.keys(S.people).find(k=>S.people[k].github===h);
+  const entries=S.gh.reg.filter(r=>r.dev===dev&&r.project===p.id);
+  const act=entries.find(r=>ghStatus(r)==='active');
+  const any=entries[0];
+  let result,label;
+  if(act){result='ok';label='Approved';}
+  else if(any){result='ended';label='End date passed '+fmt(any.until);}
+  else{result='unapproved';label='No approval';}
+  out.push({project:p.id,handle:h,dev,who:dev?name(dev):h,until:act?act.until:(any?any.until:null),result,label});});});
+ return out;}
+
+/* ---------- task helpers ---------- */
+function taskAge(t){return -daysTo(t.opened);}
+function taskOverdue(t){if(t.status!=='open')return false;const a=asset(t.asset),l=getLogin(a,t.login);return taskAge(t)>(l.priv?S.set.alertPriv:S.set.alertStd);}
+function taskChip(t){if(t.status==='done')return chip('Done','good');if(t.running)return chip('Changing…','acc');
+ if(taskOverdue(t))return chip(`Overdue ${taskAge(t)} d · ISO alerted`,'bad');return chip(`Open · ${taskAge(t)} d`,'warn');}
+function taskTitle(t){const a=asset(t.asset),l=getLogin(a,t.login);return `${assetTitle(a)} · ${loginLabel(l)}`;}
+
+/* ---------- views ---------- */
+const NAV=[['dashboard','Dashboard'],['my-access','My access',['member']],['committee','My committee',['custodian']],['assets','Assets'],['approvals','Approvals',['member','custodian','iso','admin']],['github','GitHub access'],['people','People & leavers',['custodian','iso','admin']],['reports','ISO reports',['iso','admin','mgmt']],['masters','Masters',['admin']],['vault-settings','Settings',['admin']]];
+function navGroup(n){if(n==='asset'||n==='edit'||n==='add-asset'||n==='cat')return 'assets';if(n==='person')return 'people';return n;}
+function allowed(n){const item=NAV.find(x=>x[0]===navGroup(n));return !item||!item[2]||item[2].includes(role());}
+const menuCats=()=>S.tpl.filter(t=>t.active&&t.screen.menu).sort((a,b)=>a.screen.order-b.screen.order);
+
+function demoBar(){return `<div class="demo"><span class="demo-tag">Prototype · sample data</span>
+ <a class="btn sm" href="#guide">Guide · all screens</a>
+ <label for="persona">Viewing as</label><select id="persona" class="in" data-change="persona">${Object.keys(S.people).filter(k=>PERSONAS[k]||(S.people[k].created&&S.people[k].active)).map(k=>`<option value="${k}" ${k===S.me?'selected':''}>${ROLE_LABEL[role(k)]} · ${esc(name(k))} (${esc(P(k).title)})</option>`).join('')}</select>
+ <label class="tog" for="vpn"><input type="checkbox" id="vpn" data-change="vpn" ${S.onVpn?'checked':''}> On company VPN</label>
+ <button class="btn sm ghost" data-act="reset">Reset demo</button></div>`;}
+
+function navHTML(cur,arg){const g=navGroup(cur);
+ const wait=S.approvals.filter(x=>canAct(S.me,x)).length;
+ const mm=(role()!=='member')?ghCheck().filter(r=>r.result!=='ok').length:0;
+ return `<aside class="side"><div class="brand"><span class="logo">${LOCK}</span>Asset Vault</div><nav class="nav" aria-label="Main">${NAV.filter(n=>!n[2]||n[2].includes(role())).map(([k,l])=>{
+  const b=k==='approvals'&&wait?`<span class="badge">${wait}</span>`:k==='github'&&mm?`<span class="badge">${mm}</span>`:'';
+  const top=k==='assets'?'All assets':l;const onTop=g===k&&!(k==='assets'&&cur==='cat');
+  let h=`<a href="#${k}" class="${onTop?'on':''}" ${onTop?'aria-current="page"':''}><span>${top}</span>${b}</a>`;
+  if(k==='assets'){const cats=menuCats();if(cats.length)h=`<div class="side-h">Assets</div>`+h+`<div class="subnav">${cats.map(t=>{const on=cur==='cat'&&arg===t.id;const n=S.assets.filter(a=>a.tpl===t.id&&canSee(S.me,a)).length;
+   return `<a href="#cat-${t.id}" class="${on?'on':''}" ${on?'aria-current="page"':''}><span>${esc(t.screen.label)}</span><span class="count">${n}</span></a>`;}).join('')}</div><div class="side-h">Work</div>`;}
+  return h;}).join('')}</nav>
+ <div class="who"><b>${esc(name(S.me))}</b><span>${ROLE_LABEL[role()]}</span><button data-act="signout">Sign out</button></div></aside>`;}
+
+function loginView(){const blocked=!S.onVpn&&!S.set.vpnExempt.includes(S.me);
+ return `<div class="login"><div class="lcard"><div class="brand"><span class="logo">${LOCK}</span>Asset Vault</div>${S.lstep==='setup'?setupForm():S.lstep===2?
+ `<form class="form" data-form="otp"><h1>Two-step check</h1><p class="sub">Enter the 6-digit code from your authenticator app.</p><label class="fld" for="otp"><span>Code</span><input class="in" id="otp" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></label><p class="hint">Demo: any 6 digits.</p><button class="btn pri wide">Verify</button></form>`:
+ `<form class="form" data-form="login"><h1>Sign in</h1><p class="sub">Separate from PM and TS. Your Vault password unlocks your keys in this browser and never goes to the server.</p>
+ ${blocked?'<p class="note bad">Connect to the company VPN to use the Vault.</p>':''}${!S.onVpn&&!blocked?'<p class="note warn">You are outside the VPN. You are on the exception list, so the Vault admins will be alerted.</p>':''}
+ <label class="fld" for="un"><span>Username</span><input class="in" id="un" value="${esc(S.me)}" autocomplete="username"></label>
+ <label class="fld" for="pw"><span>Vault password</span><input class="in" id="pw" type="password" value="demo-password" autocomplete="current-password"></label>
+ <button class="btn pri wide" ${blocked?'disabled':''}>Continue</button>
+ <p class="hint">Forgot your Vault password? A Vault admin starts recovery, and 2 of the 3 key holders approve it.</p></form>`}</div></div>`;}
+
+function fakeQR(){let s=7,b='';const r=()=>(s=(s*9301+49297)%233280)/233280;
+ const fin=(x,y)=>`<rect x="${x}" y="${y}" width="7" height="7" fill="#000"/><rect x="${x+1}" y="${y+1}" width="5" height="5" fill="#fff"/><rect x="${x+2}" y="${y+2}" width="3" height="3" fill="#000"/>`;
+ for(let y=0;y<25;y++)for(let x=0;x<25;x++){if((x<8&&y<8)||(x>16&&y<8)||(x<8&&y>16))continue;if(r()>.52)b+=`<rect x="${x}" y="${y}" width="1" height="1"/>`;}
+ return `<svg class="qr" viewBox="0 0 25 25" role="img" aria-label="QR code for the authenticator app (demo)" shape-rendering="crispEdges">${b}${fin(0,0)}${fin(18,0)}${fin(0,18)}</svg>`;}
+function setupForm(){const p=P(S.me);
+ return `<form class="form" data-form="setup"><h1>Set up your Vault login</h1><p class="sub">First sign-in for ${esc(p.name)}. Both steps are required, and 2FA can't be skipped.</p>
+ <label class="fld" for="np"><span>New Vault password</span><input class="in" id="np" type="password" autocomplete="new-password"></label>
+ <label class="fld" for="np2"><span>Type it again</span><input class="in" id="np2" type="password" autocomplete="new-password"></label>
+ <p class="hint">At least 12 characters, without your username. It unlocks your keys in this browser and never goes to the server.</p>
+ <div class="qr-row">${fakeQR()}<div><b>Scan with an authenticator app</b><p class="hint">Google Authenticator, Microsoft Authenticator or similar. Can't scan? Type this key: <code class="mono">JBSW Y3DP EHPK 3PXP</code></p></div></div>
+ <label class="fld" for="otp"><span>6-digit code from the app</span><input class="in" id="otp" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></label>
+ <p class="hint">Demo: any 6 digits.</p><button class="btn pri wide">Finish setup</button></form>`;}
+
+function vpnBlocked(){return head('Connect to the VPN','')+`<div class="card"><p class="note bad">The Vault only opens through the company VPN. ${esc(name(S.me))} is not on the exception list.</p><p class="hint">Exceptions are set in Settings → Working outside the VPN (up to 2 people).</p></div>`;}
+
+/* ---------- KPIs shared by ISO + management ---------- */
+function kpi(l,v,s,href){return `<${href?`a href="${href}"`:'div'} class="kpi"><span class="l">${esc(l)}</span><span class="v">${v}</span><span class="s">${s||''}</span></${href?'a':'div'}>`;}
+function allHolders(){const r=[];S.assets.forEach(a=>a.logins.forEach(l=>l.holders.filter(h=>daysTo(h.until)>=0).forEach(h=>r.push({a,l,h}))));return r;}
+function reviewStats(){const hs=allHolders();const done=hs.filter(x=>S.review.marks[x.l.id+'|'+x.h.u]).length;return{total:hs.length,done};}
+function stats(){const openA=S.approvals.filter(open);
+ const oldest=openA.reduce((m,x)=>Math.max(m,-daysTo(x.created)),0);
+ const over=S.tasks.filter(taskOverdue);
+ const mm=ghCheck().filter(r=>r.result!=='ok');
+ const ren=[];S.assets.forEach(a=>expiryFields(a).forEach(e=>{if(daysTo(e.date)<=30)ren.push({a,e});}));
+ const rv=S.audit.filter(x=>x.action.indexOf('Revealed')===0);
+ const leavers=Object.keys(S.people).filter(k=>!S.people[k].active);
+ const lt=S.tasks.filter(t=>leavers.includes(t.person));
+ const custs=[...new Set(S.committees.flatMap(c=>c.members))];
+ return{openA,oldest,over,mm,ren,rv,lt,ltDone:lt.filter(t=>t.status==='done').length,custs,nda:custs.filter(c=>S.nda[c]).length,rs:reviewStats(),
+  esc:over.filter(t=>taskAge(t)>S.set.alertMgmt).map(t=>({t:`${name(t.person)} left: ${taskTitle(t)}`,s:`Exit task open ${taskAge(t)} days`,href:'#person-'+t.person})).concat(mm.filter(r=>r.result==='unapproved').map(r=>({t:`${r.who} is in the ${projName(r.project)} GitHub team with no approval`,s:'Found by the daily check',href:'#github'})))};}
+function checksCard(st){const holders=allHolders();
+ const row=(t,s,ok,lbl)=>`<div class="li"><span><b>${t}</b><small>${s}</small></span>${chip(lbl,ok===true?'good':ok===false?'bad':'warn')}</div>`;
+ const named=S.set.holders.filter(h=>!/^Person \d$/.test(h)).length;
+ return card('Compliance checks',`<div class="checks">
+  ${row('Every access has an end date and ISO approval',`${holders.length} active grants`,true,'100%')}
+  ${row('Every reveal used 2FA and gave a reason',`${st.rv.length} reveals logged`,true,'100%')}
+  ${row('Leaver logins changed',`${st.ltDone} of ${st.lt.length} exit tasks closed`,st.over.length?false:true,st.over.length?st.over.length+' overdue':'On time')}
+  ${row('GitHub teams match the approved register',`Last check ${esc(S.gh.lastRun)}`,st.mm.length?false:true,st.mm.length?st.mm.length+' mismatch':'Match')}
+  ${row('Committee members signed the NDA',`${st.nda} of ${st.custs.length} members`,st.nda===st.custs.length?true:false,st.nda===st.custs.length?'All signed':(st.custs.length-st.nda)+' missing')}
+  ${row(esc(S.review.name),`Due ${fmt(S.review.due)} · ${st.rs.done} of ${st.rs.total} confirmed`,null,Math.round(st.rs.done*100/Math.max(1,st.rs.total))+'% done')}
+  ${row('Recovery key holders named',`${named} of 3 named`,named===3?true:null,named===3?'Done':'Pending')}</div>`);}
+function catBars(){const rows=S.tpl.map(t=>({t,n:S.assets.filter(a=>a.tpl===t.id).length})).filter(x=>x.n).sort((a,b)=>b.n-a.n);const max=Math.max(1,...rows.map(r=>r.n));
+ return `<div class="bars" role="list">${rows.map(r=>`<div class="bar" role="listitem" title="${esc(r.t.name)}: ${r.n} asset${r.n>1?'s':''}"><span>${esc(r.t.screen.label)}</span><span class="track"><span class="fill" style="width:${Math.round(r.n*100/max)}%"></span></span><b>${r.n}</b></div>`).join('')}</div>`;}
+function mgmtDashboard(){const st=stats();
+ const clients=new Set(S.assets.filter(a=>a.client).map(a=>a.client)).size;
+ const lmx=S.assets.filter(a=>a.owner==='logimax').length;
+ return head('Management overview','Read only. Management sees counts, risks and ISO status. Passwords and logins stay hidden.','<button class="btn" data-act="export">Download board report (PDF)</button>')+
+ `<div class="kpis">${kpi('Assets protected',S.assets.length,`${clients} clients · ${lmx} Logimax`)}${kpi('Active access grants',allHolders().length,'Each with an end date')}${kpi('Requests waiting',st.openA.length,st.openA.length?`Oldest ${st.oldest} day${st.oldest===1?'':'s'}`:'None')}${kpi('Exit tasks overdue',st.over.length,st.over.length?chip('ISO alerted','bad'):chip('On time','good'),'#reports')}${kpi('GitHub mismatches',st.mm.length,st.mm.length?chip('Needs action','bad'):chip('Clean','good'),'#github')}${kpi('Renewals in 30 days',st.ren.length,'Domains, servers, DLT, AMC')}</div>
+ <div class="grid">${card('Escalated to management',(st.esc.length?list(st.esc.map(e=>`<a class="li" href="${e.href}"><span><b>${esc(e.t)}</b><small>${esc(e.s)}</small></span>${chip('Escalated','bad')}</a>`)):empty('Nothing escalated.'))+
+ `<p class="hint">Items reach management when they stay open more than ${S.set.alertMgmt} days, or at once when someone is in GitHub with no approval (Settings).</p>`,st.esc.length)}
+ ${checksCard(st)}
+ ${card('Assets by category',catBars()+'<p class="hint">Categories come from Masters. New categories appear here on their own.</p>')}
+ ${card('Renewals in the next 30 days',st.ren.length?list(st.ren.sort((x,y)=>daysTo(x.e.date)-daysTo(y.e.date)).map(r=>`<div class="li"><span><b>${esc(assetTitle(r.a))}</b><small>${esc(r.e.label)} · ${fmt(r.e.date)}</small></span>${expChip(r.e.date)}</div>`)):empty('No renewals due.'),st.ren.length)}</div>`;}
+
+function myAccessView(){const me=S.me;const held=[];S.assets.forEach(a=>a.logins.forEach(l=>{const h=activeHold(me,l);if(h)held.push({a,l,h});}));
+ const mine=S.approvals.filter(x=>x.who===me&&open(x));const gh=S.gh.reg.filter(r=>r.dev===me);
+ return head('My access','Every login you can reveal, until when, and who approved it.','<a class="btn" href="#assets">Find a login to request</a>')+
+ `<section class="card flush"><h2 class="ct pad">Logins you hold<span class="count">${held.length}</span></h2><div class="tw"><table><thead><tr><th>Asset</th><th>Login</th><th>Until</th><th>Approved by</th><th class="r">Actions</th></tr></thead><tbody>${held.map(e=>`<tr><td><a href="#asset-${e.a.id}">${esc(assetTitle(e.a))}</a></td><td>${esc(loginLabel(e.l))}</td><td class="nowrap">${fmt(e.h.until)} ${daysTo(e.h.until)<=30?chip(daysTo(e.h.until)+' days left','warn'):''}</td><td>${esc(name(e.h.by))} · ISO ${esc(name(e.h.iso))}</td>
+ <td class="r nowrap"><button class="btn sm pri" data-act="reveal" data-asset="${e.a.id}" data-login="${e.l.id}">Reveal</button> <button class="btn sm" data-act="request" data-asset="${e.a.id}" data-login="${e.l.id}" data-extend="1">Extend</button></td></tr>`).join('')||`<tr><td colspan="5" class="muted">No logins yet.</td></tr>`}</tbody></table></div></section>
+ <div class="grid">${card('Requests waiting',mine.length?list(mine.map(x=>`<a class="li" href="#approvals"><span><b>${esc(apTitle(x))}</b><small>Until ${fmt(x.until)}</small></span>${chip('With '+STAGE_LABEL[x.stage])}</a>`)):empty('No open requests.'),mine.length)}
+ ${(P(me).teams||[]).includes('dev')?card('GitHub projects',gh.length?list(gh.map(r=>`<div class="li"><span><b>${esc(projName(r.project))}</b><small>${fmt(r.from)} to ${fmt(r.until)}</small></span>${ghStatus(r)==='active'?chip('Active','good'):chip('Ended')}</div>`)):empty('None.')):''}
+ ${card('When access ends','<p class="sub">On the end date the Vault stops showing the login to you at once. If you still need it, press Extend a few days before. The committee and ISO approve it again.</p>')}</div>`;}
+
+function committeeView(){const me=S.me;const cs=S.committees.filter(c=>c.members.includes(me));
+ const reviewRows=[];
+ const body=cs.map(c=>{const as=S.assets.filter(a=>a.committee===c.id);
+  as.forEach(a=>a.logins.forEach(l=>l.holders.filter(h=>daysTo(h.until)>=0).forEach(h=>reviewRows.push({a,l,h}))));
+  const waits=S.approvals.filter(x=>x.asset&&as.some(a=>a.id===x.asset)&&canAct(me,x)).length;
+  return `<section class="card"><div class="ph"><div><h2 class="ct">${esc(c.name)}</h2><p class="sub">${esc(c.scope)} · ${as.length} assets. Members can reveal every login in scope, approve access and close exit tasks.</p></div><div class="acts">${waits?`<a class="btn sm" href="#approvals">${waits} waiting for you</a>`:''}</div></div>
+  <div class="chips">${c.members.map(m=>chip(name(m)+(S.nda[m]?' · NDA '+fmt(S.nda[m]):' · NDA missing'),S.nda[m]?'good':'bad')).join('')}</div>
+  ${as.length?`<div class="tw"><table><thead><tr><th>Asset</th><th>Category</th><th class="r">Logins</th><th class="r">People with access</th><th>Next renewal</th></tr></thead><tbody>${as.map(a=>{const ex=expiryFields(a).sort((x,y)=>daysTo(x.date)-daysTo(y.date))[0];const ppl=new Set(a.logins.flatMap(l=>l.holders.map(h=>h.u))).size;
+   return `<tr><td><a href="#asset-${a.id}">${esc(assetTitle(a))}</a></td><td>${esc(tplOf(a).name)}</td><td class="r">${a.logins.length}</td><td class="r">${ppl}</td><td>${ex?expChip(ex.date):'—'}</td></tr>`;}).join('')}</tbody></table></div>`:empty('No assets yet.')}</section>`;}).join('');
+ const seen={};const rr=reviewRows.filter(x=>{const k=x.l.id+'|'+x.h.u;if(seen[k])return false;seen[k]=1;return true;});
+ const done=rr.filter(x=>S.review.marks[x.l.id+'|'+x.h.u]).length;
+ return head('My committee',`${esc(name(me))} is on ${cs.length} committee${cs.length===1?'':'s'}.`)+body+
+ `<section class="card flush"><div class="ph" style="padding:14px 18px"><div><h2 class="ct">${esc(S.review.name)}<span class="count">${done} / ${rr.length}</span></h2><p class="sub">ISO asks every committee to confirm, once a quarter, that each person still needs each login. Due ${fmt(S.review.due)}.</p></div></div>
+ <div class="tw"><table><thead><tr><th>Person</th><th>Asset · login</th><th>Until</th><th>Last reveal</th><th class="r">Decision</th></tr></thead><tbody>${rr.map(x=>{const k=x.l.id+'|'+x.h.u,m=S.review.marks[k];
+  const lr=S.audit.find(y=>y.who===name(x.h.u)&&y.action.indexOf('Revealed')===0&&y.target===assetTitle(x.a)+' · '+loginLabel(x.l));
+  return `<tr><td><b>${esc(name(x.h.u))}</b></td><td>${esc(assetTitle(x.a))} · ${esc(loginLabel(x.l))}</td><td>${fmt(x.h.until)}</td><td>${lr?esc(lr.at):'<span class="muted">Never</span>'}</td>
+  <td class="r nowrap">${m?(m.keep?chip('Kept · '+name(m.by),'good'):chip('Removal sent to ISO','warn')):x.h.removing?chip('Removal with ISO','warn'):`<button class="btn sm" data-act="rvkeep" data-k="${k}">Still needed</button> <button class="btn sm dng" data-act="rvremove" data-k="${k}" data-asset="${x.a.id}" data-login="${x.l.id}" data-u="${x.h.u}">Remove</button>`}</td></tr>`;}).join('')}</tbody></table></div></section>`;}
+
+function dashboardView(){const me=S.me,rl=role(),cards=[];
+ if(rl==='mgmt')return mgmtDashboard();
+ const wait=S.approvals.filter(x=>canAct(me,x));
+ if(rl!=='member')cards.push(card('Waiting for your approval',wait.length?list(wait.slice(0,4).map(x=>`<a href="#approvals" class="li"><span><b>${esc(apTitle(x))}</b><small>${esc(x.reason)}</small></span>${chip(STAGE_LABEL[x.stage],'warn')}</a>`)):empty('Nothing waiting for you.'),wait.length));
+ if(rl==='member'){const mine=S.approvals.filter(x=>x.who===me&&open(x));
+  cards.push(card('Your open requests',mine.length?list(mine.map(x=>`<a href="#approvals" class="li"><span><b>${esc(apTitle(x))}</b><small>Until ${fmt(x.until)}</small></span>${chip('With '+STAGE_LABEL[x.stage])}</a>`)):empty('No open requests.'),mine.length));
+  const end=[];S.assets.forEach(a=>a.logins.forEach(l=>{const h=activeHold(me,l);if(h&&daysTo(h.until)<=30)end.push({a,l,h});}));
+  S.gh.reg.filter(r=>r.dev===me&&ghStatus(r)==='active'&&daysTo(r.until)<=45).forEach(r=>end.push({gh:r}));
+  cards.push(card('Your access ending soon',end.length?list(end.map(e=>e.gh?
+   `<div class="li"><span><b>GitHub · ${esc(projName(e.gh.project))}</b><small>Until ${fmt(e.gh.until)}</small></span><button class="btn sm" data-act="gh-request" data-project="${e.gh.project}">Extend</button></div>`:
+   `<div class="li"><span><b>${esc(assetTitle(e.a))}</b><small>${esc(loginLabel(e.l))} · until ${fmt(e.h.until)}</small></span><button class="btn sm" data-act="request" data-asset="${e.a.id}" data-login="${e.l.id}" data-extend="1">Extend</button></div>`)):empty('Nothing ends in the next 30 days.'),end.length));}
+ const exp=[];S.assets.filter(a=>canSee(me,a)).forEach(a=>expiryFields(a).forEach(e=>{if(daysTo(e.date)<=30)exp.push(Object.assign({a},e));}));
+ exp.sort((x,y)=>daysTo(x.date)-daysTo(y.date));
+ cards.push(card('Renewals in the next 30 days',exp.length?list(exp.map(e=>`<a href="#asset-${e.a.id}" class="li"><span><b>${esc(assetTitle(e.a))}</b><small>${esc(e.label)} · ${fmt(e.date)}</small></span>${expChip(e.date)}</a>`)):empty('No renewals due.'),exp.length));
+ if(rl!=='member'){const ot=S.tasks.filter(t=>t.status==='open');
+  cards.push(card('Open exit tasks',ot.length?list(ot.map(t=>`<a href="#person-${t.person}" class="li"><span><b>${esc(name(t.person))}</b><small>${esc(taskTitle(t))}</small></span>${taskChip(t)}</a>`)):empty('No open exit tasks.'),ot.length));
+  const mm=ghCheck().filter(r=>r.result!=='ok');
+  cards.push(card('GitHub daily check',mm.length?list(mm.map(r=>`<a href="#github" class="li" data-act="tab" data-key="gtab" data-v="check"><span><b>${esc(r.who)}</b><small>${esc(projName(r.project))}</small></span>${chip(r.label,'bad')}</a>`)):empty('GitHub matches the approved register.'),mm.length));}
+ if(rl==='custodian'||rl==='iso'){const rv=S.audit.filter(x=>x.action.indexOf('Reveal')===0).slice(0,5);
+  cards.push(card('Recent reveals',list(rv.map(x=>`<div class="li"><span><b>${esc(x.who)}</b><small>${esc(x.target)} · ${esc(x.at)}</small></span>${x.action==='Reveal refused'?chip('Refused','bad'):chip(x.action==='Revealed (privileged)'?'Privileged':'Revealed',x.action==='Revealed (privileged)'?'warn':'')}</div>`))));}
+ let top='';
+ if(rl==='iso'){const st=stats();const isoW=S.approvals.filter(x=>x.stage==='iso').length;
+  top=`<div class="kpis">${kpi('Waiting for your approval',isoW,'Grants and removals','#approvals')}${kpi('Exit tasks overdue',st.over.length,st.over.length?chip('Daily email on','bad'):chip('None','good'),'#reports')}${kpi('GitHub mismatches',st.mm.length,'From the daily check','#github')}${kpi('Access review',st.rs.done+' / '+st.rs.total,'Due '+fmt(S.review.due),'#reports')}${kpi('Privileged reveals',S.audit.filter(x=>x.action==='Revealed (privileged)').length,'This month, you are told each time')}</div>`;
+  cards.unshift(checksCard(st));}
+ if(rl==='custodian'){const cs=S.committees.filter(c=>c.members.includes(me));
+  cards.push(card('Your committees',list(cs.map(c=>`<a class="li" href="#committee"><span><b>${esc(c.name)}</b><small>${esc(c.scope)} · ${S.assets.filter(a=>a.committee===c.id).length} assets</small></span>${S.nda[me]?chip('NDA signed','good'):chip('NDA missing','bad')}</a>`))+`<p class="hint">Access review: ${reviewStats().done} of ${reviewStats().total} confirmed, due ${fmt(S.review.due)}.</p>`));}
+ return head('Dashboard',`${esc(name(me))} · ${ROLE_LABEL[rl]} · ${esc(P(me).title)}`)+top+`<div class="grid">${cards.join('')}</div>`;}
+
+function assetsView(){const rl=role(),me=S.me;
+ const vis=S.assets.filter(a=>canSee(me,a));
+ const cl=[...new Set(vis.filter(a=>a.client).map(a=>a.client))];
+ const sub=rl==='member'?'Only assets where you hold at least one login are listed.':rl==='custodian'?'Assets your committees look after, and logins you hold.':'All assets. Your role can see details and access but cannot reveal passwords.';
+ return head('All assets',sub,rl==='custodian'?'<a class="btn pri" href="#add-asset">+ Add asset</a>':'')+
+ `<div class="filters"><input class="in" id="fq" placeholder="Search name, URL, entity ID…" value="${esc(S.f.q)}" data-input="fq" aria-label="Search assets">
+ <select class="in" id="fo" data-change="fo" aria-label="Owner"><option value="">All owners</option><option value="logimax" ${S.f.owner==='logimax'?'selected':''}>Logimax</option><option value="client" ${S.f.owner==='client'?'selected':''}>Clients</option></select>
+ <select class="in" id="fc" data-change="fc" aria-label="Client"><option value="">All clients</option>${cl.map(c=>`<option value="${c}" ${S.f.client===c?'selected':''}>${esc(S.clients[c])}</option>`).join('')}</select>
+ <select class="in" id="fk" data-change="fk" aria-label="Category"><option value="">All categories</option>${S.tpl.map(t=>`<option value="${t.id}" ${S.f.cat===t.id?'selected':''}>${esc(t.name)}</option>`).join('')}</select></div>
+ <div id="asset-list" class="col">${assetList()}</div>`;}
+function assetList(){const me=S.me,rl=role(),q=S.f.q.toLowerCase();
+ const vis=S.assets.filter(a=>canSee(me,a)).filter(a=>(!S.f.owner||a.owner===S.f.owner)&&(!S.f.client||a.client===S.f.client)&&(!S.f.cat||a.tpl===S.f.cat)).filter(a=>{
+  if(!q)return true;const t=tplOf(a);let hay=a.name+' '+t.name+' '+ownerName(a);
+  t.sections.filter(s=>!s.repeat).forEach(s=>s.fields.filter(f=>(f.search||f.list)&&!isSecret(f)).forEach(f=>{hay+=' '+((a.values[s.id]||{})[f.id]||'');}));
+  return hay.toLowerCase().includes(q);});
+ if(!vis.length)return `<div class="card"><p class="empty">No assets match. Clear the filters, or ask a custodian for access.</p></div>`;
+ const groups={};vis.forEach(a=>{const k=a.owner==='logimax'?'logimax':a.client;(groups[k]=groups[k]||[]).push(a);});
+ return Object.keys(groups).map(k=>{const arr=groups[k];return `<section class="card flush"><h2 class="ct pad">${esc(k==='logimax'?'Logimax':S.clients[k])}<span class="count">${arr.length}</span></h2>${arr.map(a=>{
+  const t=tplOf(a);const lv=[];t.sections.filter(s=>!s.repeat).forEach(s=>s.fields.filter(f=>f.list&&!f.off&&!isSecret(f)).forEach(f=>{const v=(a.values[s.id]||{})[f.id];if(v)lv.push(v);}));
+  const ex=expiryFields(a).sort((x,y)=>daysTo(x.date)-daysTo(y.date))[0];
+  const mine=a.logins.filter(l=>activeHold(me,l)).length;
+  const acc=isCust(me,a)?chip('Custodian','acc'):viewOnly(rl)?chip('View only'):chip(`${mine} of ${a.logins.length} logins yours`,'acc');
+  return `<a class="arow" href="#asset-${a.id}"><div class="am"><b>${esc(a.name)}</b><span class="muted">${esc(lv.join(' · ')||t.name)}</span></div><div class="ab">${chip(t.name)}${ex&&daysTo(ex.date)<=60?expChip(ex.date):''}${acc}</div></a>`;}).join('')}</section>`;}).join('');}
+
+/* ---------- category screens (built from template.screen) ---------- */
+const BUILTIN_COLS={owner:'Owner / client',client:'Client',name:'Asset',committee:'Committee',logins:'Logins',expiry:'Next renewal'};
+function fieldByKey(t,k){const [sid,fid]=k.slice(2).split('|');const s=t.sections.find(x=>x.id===sid);const f=s&&s.fields.find(x=>x.id===fid);return s&&f?{s,f}:null;}
+function colLabel(t,k){if(k.indexOf('f:')===0){const x=fieldByKey(t,k);return x?x.f.label:'';}return BUILTIN_COLS[k];}
+function colOptions(t){const o=Object.keys(BUILTIN_COLS).filter(k=>!(k==='client'&&t.owner==='logimax'));t.sections.filter(s=>!s.repeat).forEach(s=>s.fields.filter(f=>!isSecret(f)&&!f.off).forEach(f=>o.push('f:'+s.id+'|'+f.id)));return o;}
+function filterOptions(t){const o=[];if(t.owner==='both')o.push('owner');if(t.owner!=='logimax')o.push('client');t.sections.filter(s=>!s.repeat).forEach(s=>s.fields.filter(f=>(f.type==='dropdown'||f.type==='yesno')&&!f.off).forEach(f=>o.push('f:'+s.id+'|'+f.id)));if(t.sections.some(s=>s.fields.some(f=>f.expiry)))o.push('expiry');return o;}
+function filterLabel(t,k){return k==='owner'?'Owner':k==='client'?'Client':k==='expiry'?'Renewal window':colLabel(t,k);}
+function cellFor(t,a,k){const me=S.me,rl=role();
+ if(k==='owner'||k==='client')return esc(ownerName(a));
+ if(k==='name')return `<a href="#asset-${a.id}">${esc(a.name)}</a>`;
+ if(k==='committee')return esc(committeeOf(a).name);
+ if(k==='expiry'){const ex=expiryFields(a).sort((x,y)=>daysTo(x.date)-daysTo(y.date))[0];return ex?expChip(ex.date):'—';}
+ if(k==='logins'){const n=a.logins.length;if(isCust(me,a))return `${n} ${chip('Custodian','acc')}`;if(viewOnly(rl))return `${n}`;const m=a.logins.filter(l=>activeHold(me,l)).length;return `${m} of ${n} yours ${m<n?LOCK:''}`;}
+ const x=fieldByKey(t,k);if(!x||x.f.off)return '';return fieldDisplay(x.f,(a.values[x.s.id]||{})[x.f.id]);}
+function catRows(t,preview){const me=S.me,sc=t.screen,cf=S.cf[t.id]||{},q=(cf.q||'').toLowerCase();
+ let as=S.assets.filter(a=>a.tpl===t.id&&canSee(me,a));
+ if(!preview){as=as.filter(a=>{
+  if(cf.owner&&a.owner!==cf.owner)return false;if(cf.client&&a.client!==cf.client)return false;
+  if(cf.expiry){const ex=expiryFields(a).map(e=>daysTo(e.date));if(cf.expiry==='expired'&&!ex.some(d=>d<0))return false;if(cf.expiry!=='expired'&&!ex.some(d=>d>=0&&d<=+cf.expiry))return false;}
+  for(const k of Object.keys(cf)){if(k.indexOf('f:')===0&&cf[k]){const x=fieldByKey(t,k);if(x&&(a.values[x.s.id]||{})[x.f.id]!==cf[k])return false;}}
+  if(q){let hay=a.name+' '+ownerName(a);t.sections.filter(s=>!s.repeat).forEach(s=>s.fields.filter(f=>f.search&&!isSecret(f)).forEach(f=>{hay+=' '+((a.values[s.id]||{})[f.id]||'');}));if(!hay.toLowerCase().includes(q))return false;}
+  return true;});}
+ const nx=a=>{const e=expiryFields(a).map(x=>daysTo(x.date));return e.length?Math.min(...e):99999;};
+ as.sort(sc.sort==='expiry'?(x,y)=>nx(x)-nx(y):sc.sort==='client'?(x,y)=>ownerName(x).localeCompare(ownerName(y)):(x,y)=>x.name.localeCompare(y.name));
+ const cols=sc.cols.filter(k=>colLabel(t,k));
+ if(!as.length)return `<div class="card"><p class="empty">${preview?'No assets in this category yet. The table will look like this once some are added.':'No assets match. Clear the filters, or ask a custodian for access.'}</p></div>`;
+ const table=arr=>`<div class="tw"><table><thead><tr>${cols.map(k=>`<th>${esc(colLabel(t,k))}</th>`).join('')}<th class="r"></th></tr></thead><tbody>${arr.map(a=>`<tr>${cols.map(k=>`<td>${cellFor(t,a,k)}</td>`).join('')}<td class="r"><a class="btn sm" href="#asset-${a.id}">Open</a></td></tr>`).join('')}</tbody></table></div>`;
+ if(sc.group==='none')return `<section class="card flush">${table(as)}</section>`;
+ const g={};as.forEach(a=>{const key=sc.group==='owner'?(a.owner==='logimax'?'Logimax':'Clients'):ownerName(a);(g[key]=g[key]||[]).push(a);});
+ return Object.keys(g).map(k=>`<section class="card flush"><h2 class="ct pad">${esc(k)}<span class="count">${g[k].length}</span></h2>${table(g[k])}</section>`).join('');}
+function catScreen(t,preview){const sc=t.screen,cf=S.cf[t.id]||{},me=S.me,rl=role();
+ const as=S.assets.filter(a=>a.tpl===t.id&&canSee(me,a));
+ const ren=as.filter(a=>expiryFields(a).some(e=>daysTo(e.date)<=30)).length;
+ const lg=as.reduce((n,a)=>n+a.logins.length,0),mine=as.reduce((n,a)=>n+a.logins.filter(l=>activeHold(me,l)).length,0);
+ const dis=preview?'disabled':'';
+ const fsel=k=>{const id=`cf-${preview?'p':'r'}-${k.replace(/[^a-z0-9]/gi,'')}`;let opts='';
+  if(k==='owner')opts=`<option value="logimax" ${cf.owner==='logimax'?'selected':''}>Logimax</option><option value="client" ${cf.owner==='client'?'selected':''}>Clients</option>`;
+  else if(k==='client')opts=[...new Set(as.filter(a=>a.client).map(a=>a.client))].map(c=>`<option value="${c}" ${cf.client===c?'selected':''}>${esc(S.clients[c])}</option>`).join('');
+  else if(k==='expiry')opts=[['30','Renews within 30 days'],['90','Renews within 90 days'],['expired','Already expired']].map(([v,l])=>`<option value="${v}" ${cf.expiry===v?'selected':''}>${l}</option>`).join('');
+  else{const x=fieldByKey(t,k);if(!x)return '';const vals=x.f.type==='yesno'?['Yes','No']:(S.opts[x.f.opts]||[]);opts=vals.map(v=>`<option ${cf[k]===v?'selected':''}>${esc(v)}</option>`).join('');}
+  return `<select class="in" id="${id}" data-change="cff" data-t="${t.id}" data-k="${k}" aria-label="${esc(filterLabel(t,k))}" ${dis}><option value="">${esc(filterLabel(t,k))}: all</option>${opts}</select>`;};
+ const tiles=sc.tiles?`<div class="kpis">${kpi(rl==='member'?'Assets you can open':'Assets',as.length,'')}${kpi('Logins',lg,rl==='member'?`${mine} yours, the rest locked`:'')}${t.sections.some(s=>s.fields.some(f=>f.expiry))?kpi('Renewing in 30 days',ren,ren?chip('Reminders on','warn'):''):''}</div>`:'';
+ return head(esc(sc.label),esc(sc.desc||t.name),!preview&&rl==='custodian'&&(t.owner!=='logimax'||S.committees.find(c=>c.id==='c2').members.includes(me))?`<button class="btn pri" data-act="addof" data-t="${t.id}">+ Add ${esc(t.name.toLowerCase())}</button>`:'')+tiles+
+ `<div class="filters"><input class="in" id="cfq-${preview?'p':'r'}" placeholder="Search ${esc(sc.label.toLowerCase())}…" value="${esc(cf.q||'')}" data-input="cfq" data-t="${t.id}" aria-label="Search" ${dis}>${sc.filters.filter(k=>filterOptions(t).includes(k)).map(fsel).join('')}</div>
+ <div id="${preview?'cat-pv':'cat-list'}" class="col">${catRows(t,preview)}</div>`;}
+function catView(id){const t=tplById(id);if(!t||!t.active)return head('Not found','')+`<div class="card"><p class="empty">This category is switched off or does not exist.</p></div>`;
+ return `<nav class="crumb" aria-label="Breadcrumb"><a href="#assets">Assets</a> / ${esc(t.screen.label)}</nav>`+catScreen(t,false)+
+ (role()==='admin'?`<p class="hint">This page is built from Masters → Template builder → List screen. <a href="#masters" data-act="jumpset" data-set="mtab=builder;btab=screen;btpl=${t.id}">Change its columns and filters</a>.</p>`:'');}
+
+function assetView(id){const a=asset(id);if(!a||!canSee(S.me,a))return head('Not found','')+`<div class="card"><p class="empty">This asset doesn't exist, or you have no login on it.</p></div>`;
+ const t=tplOf(a),cust=isCust(S.me,a);
+ let h=`<nav class="crumb" aria-label="Breadcrumb"><a href="#assets">Assets</a> / ${esc(ownerName(a))} / ${esc(a.name)}</nav>`;
+ h+=head(esc(a.name),`${esc(ownerName(a))} · ${esc(t.name)} · looked after by ${esc(committeeOf(a).name)}`,cust?`<a class="btn" href="#edit-${a.id}">Edit</a>`:'');
+ t.sections.filter(s=>!s.login).forEach(s=>{const fs=s.fields.filter(f=>!f.off&&!isSecret(f));
+  if(!s.repeat){const v=a.values[s.id]||{};h+=card(esc(s.title),`<dl class="dl">${fs.map(f=>`<div><dt>${esc(f.label)}</dt><dd>${fieldDisplay(f,v[f.id])}</dd></div>`).join('')}</dl>`);}
+  else{const rows=a.rows[s.id]||[];h+=card(esc(s.title),rows.length?`<div class="tw"><table><thead><tr>${fs.map(f=>`<th>${esc(f.label)}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${fs.map(f=>`<td>${fieldDisplay(f,r[f.id])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:empty('None added.'),rows.length);}});
+ const ls=t.sections.find(s=>s.login);
+ h+=`<section class="card"><h2 class="ct">${esc(ls?ls.title:'Logins')}<span class="count">${a.logins.length}</span></h2><div class="tw"><table><thead><tr><th>Login</th><th>Username</th><th>Password</th><th>Your access</th><th class="r">Actions</th></tr></thead><tbody>${a.logins.map(l=>loginRow(a,l)).join('')}</tbody></table></div>
+ <p class="foot">Access type: <b>${esc(t.access)}</b>. When someone's access ends: ${t.exit.map(esc).join(' · ')}.</p></section>`;
+ return h;}
+function loginRow(a,l){const me=S.me,rl=role(),cust=isCust(me,a),h=activeHold(me,l);
+ const label=`<b>${esc(loginLabel(l))}</b>${l.priv?' '+chip('Privileged','warn'):''}`;
+ if(cust||h){let access=cust?chip('Custodian','acc'):`Until ${fmt(h.until)}`+(daysTo(h.until)<=30?' '+chip(daysTo(h.until)+' days left','warn'):'');
+  let acts=`<button class="btn sm pri" data-act="reveal" data-asset="${a.id}" data-login="${l.id}">Reveal</button>`;
+  if(cust)acts+=` <button class="btn sm" data-act="manage" data-asset="${a.id}" data-login="${l.id}">Access (${l.holders.length})</button>`;
+  else if(daysTo(h.until)<=30)acts+=` <button class="btn sm" data-act="request" data-asset="${a.id}" data-login="${l.id}" data-extend="1">Extend</button>`;
+  return `<tr><td>${label}</td><td class="mono">${esc(l.vals.user||'—')}</td><td class="mono">••••••••</td><td>${access}</td><td class="r nowrap">${acts}</td></tr>`;}
+ const pend=pendingReq(me,l);let acts;
+ if(viewOnly(rl))acts=`<span class="muted">Your role can't reveal</span>`;
+ else if(pend)acts=chip('Request with '+STAGE_LABEL[pend.stage]);
+ else acts=`<button class="btn sm" data-act="request" data-asset="${a.id}" data-login="${l.id}">Request access</button>`;
+ return `<tr class="locked"><td>${label}</td><td>—</td><td>${LOCK} Locked</td><td>None</td><td class="r nowrap">${acts}</td></tr>`;}
+
+function approvalsView(){const me=S.me,rl=role();
+ const tabs=[];const w=S.approvals.filter(x=>canAct(me,x));
+ if(rl!=='member')tabs.push(['wait','Waiting for me',w.length]);
+ tabs.push(['mine','My requests',S.approvals.filter(x=>(x.who===me||x.by===me)&&open(x)).length]);
+ if(rl==='iso'||rl==='admin')tabs.push(['all','All']);
+ if(!tabs.some(t=>t[0]===S.atab))S.atab=tabs[0][0];
+ const items=S.atab==='wait'?w:S.atab==='mine'?S.approvals.filter(x=>x.who===me||x.by===me):S.approvals;
+ const sub=rl==='member'?'Requests you sent, and where each one is waiting.':'Every grant and every removal passes custodian and ISO approval.';
+ return head('Approvals',sub,rl==='member'?'<a class="btn" href="#assets">Find a login to request</a>':'')+tabsHTML(tabs,S.atab,'atab')+
+  (items.length?`<div class="col">${items.map(apItem).join('')}</div>`:`<div class="card"><p class="empty">Nothing here.</p></div>`);}
+function apItem(x){const me=S.me;const [kl,kc]=KIND[x.kind];
+ const ch=chain(x);
+ const trail=ch.map(st=>{const d=x.approvals.find(y=>y.stage===st);const rej=x.stage==='rejected'&&x.approvals.find(y=>y.stage==='rejected'&&y.at_stage===st);
+  const cls=d?'done':rej?'no':x.stage===st?'now':'';
+  return `<li class="${cls}"><span>${STAGE_LABEL[st]}</span><small>${d?esc(name(d.u))+' · '+fmt(d.at):rej?'Rejected by '+esc(name(rej.u)):x.stage===st?'Waiting':'—'}</small></li>`;}).join('')+
+  `<li class="${x.stage==='done'?'done':''}"><span>${x.kind==='revoke'?'Removed':'Live'}</span><small>${x.stage==='done'?(x.kind==='revoke'?'Exit tasks created':'Until '+fmt(x.until)):x.stage==='rejected'?'Stopped':'—'}</small></li>`;
+ return `<article class="card"><div class="ap-h">${chip(kl,kc)}<b>${esc(apTitle(x))}</b>${x.priv?chip('Privileged','warn'):''}${x.stage==='rejected'?chip('Rejected','bad'):''}</div>
+ <p class="sub">${x.until?'Until '+fmt(x.until)+' · ':''}${esc(x.reason)} · requested ${fmt(x.created)}${x.by&&x.by!==x.who?' by '+esc(name(x.by)):''}</p>
+ <ol class="trail">${trail}</ol>${canAct(me,x)?`<div class="acts"><button class="btn sm pri" data-act="approve" data-id="${x.id}">Approve</button><button class="btn sm dng" data-act="reject" data-id="${x.id}">Reject</button></div>`:''}</article>`;}
+
+function peopleView(){const rl=role();
+ const rows=Object.keys(S.people).map(id=>{const p=S.people[id];
+  const held=S.assets.reduce((n,a)=>n+a.logins.filter(l=>activeHold(id,l)).length,0);
+  const gh=S.gh.reg.filter(r=>r.dev===id&&ghStatus(r)==='active').length;
+  const ot=S.tasks.filter(t=>t.person===id&&t.status==='open').length;
+  const grp=[...(p.teams||[]).map(t=>S.teams.find(x=>x.id===t).name),...S.committees.filter(c=>c.members.includes(id)).map(c=>c.name)].join(', ');
+  return `<tr><td><b>${esc(p.name)}</b><span class="tsub">${esc(p.title)}</span></td><td>${esc(ROLE_LABEL[role(id)])}</td><td>${grp?esc(grp):'<span class="muted">—</span>'}</td><td class="r">${held}</td><td class="r">${gh}</td><td>${statusChip(p)} ${ot?chip(ot+' exit tasks open','warn'):''}</td>
+  <td class="r nowrap"><a class="btn sm" href="#person-${id}">Open</a>${rl==='admin'&&p.active?` <button class="btn sm" data-act="edituser" data-u="${id}">Edit</button>`:''}${rl==='admin'&&p.active&&!PERSONAS[id]?` <button class="btn sm dng" data-act="leave" data-u="${id}">Mark inactive</button>`:''}</td></tr>`;}).join('');
+ return head('People & leavers',rl==='admin'?'Add Vault users, set their role and scope, and mark leavers inactive. Marking someone inactive removes Vault access at once and lists only the logins they held.':'Who holds what, and what is left to close when someone leaves.',rl==='admin'?'<button class="btn pri" data-act="adduser">+ Add user</button>':'')+
+  `<section class="card flush"><div class="tw"><table><thead><tr><th>Person</th><th>Role</th><th>Teams / committees</th><th class="r">Logins</th><th class="r">GitHub projects</th><th>Status</th><th class="r">Actions</th></tr></thead><tbody>${rows}</tbody></table></div></section>
+  ${rl!=='admin'?'<p class="hint">Switch "Viewing as" to Suresh (Vault admin) to mark Vijay inactive and walk through the leaver flow.</p>':''}`;}
+
+function personView(id){const p=S.people[id];if(!p)return noAccess();const rl=role();
+ let h=`<nav class="crumb" aria-label="Breadcrumb"><a href="#people">People & leavers</a> / ${esc(p.name)}</nav>`;
+ h+=head(esc(p.name),esc(p.title)+(p.active?'':' · left on '+fmt(p.leftOn)),statusChip(p));
+ const held=[];S.assets.forEach(a=>a.logins.forEach(l=>{const x=activeHold(id,l);if(x)held.push({a,l,x});}));
+ const ghs=S.gh.reg.filter(r=>r.dev===id);
+ if(p.active){
+  const r=role(id),scoped=r==='member'||r==='custodian';
+  const cs=S.committees.filter(c=>c.members.includes(id));
+  const acts=[rl==='admin'?`<button class="btn sm" data-act="edituser" data-u="${id}">Edit role and scope</button>`:'',p.status==='invited'?`<button class="btn sm" data-act="firstlogin" data-u="${id}">Open first sign-in (demo)</button>`:'',rl==='custodian'&&scoped&&id!==S.me?`<button class="btn sm pri" data-act="giveaccess" data-u="${id}">Give login access</button>`:''].filter(Boolean).join('');
+  h+=card('Role and scope',`<dl class="dl"><div><dt>Role</dt><dd>${esc(ROLE_LABEL[r])}</dd></div><div><dt>Username</dt><dd class="mono">${esc(id)}</dd></div>${p.email?`<div><dt>Company email</dt><dd>${esc(p.email)}</dd></div>`:''}
+   ${(p.teams||[]).length?`<div><dt>Teams</dt><dd>${esc(p.teams.map(t=>S.teams.find(x=>x.id===t).name).join(', '))}</dd></div>`:''}${cs.length?`<div><dt>Committees</dt><dd>${esc(cs.map(c=>c.name).join(', '))}${S.nda[id]?'':' '+chip('NDA not recorded','warn')}</dd></div>`:''}
+   ${scoped?`<div><dt>Scope</dt><dd>${esc(scopeText(p.scope))}</dd></div>`:''}<div><dt>2FA</dt><dd>${p.status==='invited'?chip('Not set up yet','warn'):chip(p.mfaOn?'Set up '+fmt(p.mfaOn):'On','good')}</dd></div>${p.until?`<div><dt>Account ends</dt><dd>${fmt(p.until)}</dd></div>`:''}</dl>
+   ${acts?`<div class="acts">${acts}</div>`:''}${p.status==='invited'?'<p class="hint">Invite sent. The person must set a Vault password and set up 2FA at first sign-in before they can do anything.</p>':''}`);
+  const pend=S.approvals.filter(x=>x.kind==='access'&&x.who===id&&open(x));
+  if(pend.length)h+=card('Waiting for approval',list(pend.map(x=>`<div class="li"><span><b>${esc(apTitle(x))}</b><small>Until ${fmt(x.until)} · with ${esc(STAGE_LABEL[x.stage])}</small></span>${chip('Pending','warn')}</div>`)),pend.length);
+  h+=card('Logins this person can reveal',held.length?`<div class="tw"><table><thead><tr><th>Asset</th><th>Login</th><th>Until</th><th>Approved by</th></tr></thead><tbody>${held.map(e=>`<tr><td>${esc(assetTitle(e.a))}</td><td>${esc(loginLabel(e.l))}</td><td>${fmt(e.x.until)}</td><td>${esc(name(e.x.by))} · ISO ${esc(name(e.x.iso))}</td></tr>`).join('')}</tbody></table></div>`:empty('None.'),held.length);
+  h+=card('GitHub projects',ghs.length?list(ghs.map(r=>`<div class="li"><span><b>${esc(projName(r.project))}</b><small>${fmt(r.from)} to ${fmt(r.until)}</small></span>${ghStatus(r)==='active'?chip('Active','good'):chip('Ended')}</div>`)):empty('No GitHub access.'));
+  if(rl==='admin'&&!PERSONAS[id])h+=`<div><button class="btn dng" data-act="leave" data-u="${id}">Mark ${esc(p.name)} inactive</button></div>`;
+  return h;}
+ const ts=S.tasks.filter(t=>t.person===id);
+ const prod=ts.filter(t=>t.kind==='product'),man=ts.filter(t=>t.kind==='manual');
+ const ghRemoved=S.gh.removals.filter(r=>r.dev===id);
+ h+=card('Done straight away',`<ol class="steps"><li><span class="dot">${TICK}</span>Marked inactive on ${fmt(p.leftOn)}</li><li><span class="dot">${TICK}</span>Vault access removed and signed out on every device</li><li><span class="dot">${TICK}</span>${ghRemoved.length?`Removed from ${ghRemoved.length} GitHub project team(s) by the GitHub App`:'No GitHub project access to remove'}</li></ol>`);
+ const openProd=prod.filter(t=>t.status==='open'&&!t.running);
+ const custCan=rl==='custodian';
+ h+=card('Our product portals: change in one click',`<p class="sub">Only the logins ${esc(p.name)} held. The custodian's browser creates new passwords, updates each client portal through the product API, and saves them encrypted.</p>
+ ${prod.length?`<div class="tw"><table><thead><tr><th>Client portal login</th><th>Opened</th><th>Status</th></tr></thead><tbody>${prod.map(t=>`<tr><td>${esc(taskTitle(t))}</td><td>${fmt(t.opened)}</td><td>${taskChip(t)}</td></tr>`).join('')}</tbody></table></div>`:empty('None.')}
+ ${openProd.length?(custCan?`<div><button class="btn pri" data-act="oneclick" data-u="${id}">Change ${openProd.length} password${openProd.length>1?'s':''} now</button></div>`:`<p class="hint">A custodian runs this. Switch "Viewing as" to Ravi.</p>`):''}`,prod.length);
+ h+=card('Other providers: exit checklist',man.length?`<div class="col">${man.map(t=>{const i=S.tasks.indexOf(t);const all=t.ticks.every(Boolean);
+  return `<div class="task"><div class="task-h"><b>${esc(taskTitle(t))}</b>${taskChip(t)}</div>
+  ${t.steps.map((s,si)=>`<label class="ck" for="tk-${t.id}-${si}"><input type="checkbox" id="tk-${t.id}-${si}" data-act="tick" data-t="${t.id}" data-i="${si}" ${t.ticks[si]?'checked':''} ${!custCan||t.status==='done'?'disabled':''}> ${esc(s)}</label>`).join('')}
+  <label class="fld" for="tn-${t.id}"><span>Note or proof</span><input class="in" id="tn-${t.id}" data-input="tasknote" data-t="${t.id}" value="${esc(t.note)}" ${!custCan||t.status==='done'?'disabled':''} placeholder="What was done, ticket or screenshot reference"></label>
+  ${t.status==='open'&&custCan?`<div><button class="btn sm pri" data-act="taskdone" data-t="${t.id}" ${all?'':'disabled'}>Mark done</button> <span class="hint">${all?'':'Tick every step first.'}</span></div>`:''}
+  ${t.status==='done'?`<p class="hint">Closed ${fmt(t.closed)} by ${esc(name(t.by))}.</p>`:''}</div>`;}).join('')}</div>`:empty('None.'),man.length);
+ return h;}
+
+function reportsView(){if(!['iso','admin'].includes(role()))return noAccess();
+ const openT=S.tasks.filter(t=>t.status==='open').length;
+ const rs=reviewStats();
+ const tabs=[['register','Access register'],['grants','Grants & removals'],['tasks','Exit tasks',openT],['manual','Manual removals'],['leavers','Leavers'],['review','Access review',rs.total-rs.done],['reveals','Reveal log'],['audit','Full audit log']];
+ const cf=a=>!S.rc||(S.rc==='logimax'?a.owner==='logimax':a.client===S.rc);
+ let body='';
+ if(S.rtab==='register'){const rows=[];S.assets.filter(cf).forEach(a=>a.logins.forEach(l=>l.holders.forEach(h=>rows.push({a,l,h}))));
+  body=`<section class="card flush"><div class="tw"><table><thead><tr><th>Person</th><th>Asset</th><th>Login</th><th>From</th><th>Until</th><th>Approved by</th><th>ISO</th><th>Last reveal</th></tr></thead><tbody>${rows.map(r=>{
+   const lr=S.audit.find(x=>x.who===name(r.h.u)&&x.action.indexOf('Revealed')===0&&x.target===assetTitle(r.a)+' · '+loginLabel(r.l));
+   return `<tr><td><b>${esc(name(r.h.u))}</b></td><td>${esc(assetTitle(r.a))}</td><td>${esc(loginLabel(r.l))}${r.l.priv?' '+chip('Privileged','warn'):''}</td><td>${fmt(r.h.from)}</td><td>${fmt(r.h.until)} ${r.h.removing?chip('Removal pending','warn'):''}</td><td>${esc(name(r.h.by))}</td><td>${esc(name(r.h.iso))}</td><td>${lr?esc(lr.at):'<span class="muted">Never</span>'}</td></tr>`;}).join('')}</tbody></table></div></section>
+  <p class="hint">Custodians can also reveal every login of the assets their committee looks after. They are listed in Masters → Committees.</p>`;}
+ else if(S.rtab==='tasks'){const ts=S.tasks.filter(t=>cf(asset(t.asset)));
+  body=`<section class="card flush"><div class="tw"><table><thead><tr><th>Person</th><th>Asset · login</th><th>Type</th><th>Opened</th><th>Status</th></tr></thead><tbody>${ts.map(t=>`<tr><td><a href="#person-${t.person}">${esc(name(t.person))}</a></td><td>${esc(taskTitle(t))}</td><td>${t.kind==='product'?'One click':'Checklist'}</td><td>${fmt(t.opened)}</td><td>${taskChip(t)}</td></tr>`).join('')}</tbody></table></div></section>
+  <p class="hint">Overdue after ${S.set.alertStd} days, or ${S.set.alertPriv} day for privileged logins (Settings). ISO gets an email every day until each task is closed.</p>`;}
+ else if(S.rtab==='leavers'){const ls=Object.keys(S.people).filter(k=>!S.people[k].active);
+  body=`<section class="card flush"><div class="tw"><table><thead><tr><th>Person</th><th>Left on</th><th>Exit tasks</th><th>Closed</th><th>Status</th></tr></thead><tbody>${ls.map(k=>{const ts=S.tasks.filter(t=>t.person===k),d=ts.filter(t=>t.status==='done').length;
+   return `<tr><td><a href="#person-${k}">${esc(name(k))}</a></td><td>${fmt(S.people[k].leftOn)}</td><td>${ts.length}</td><td>${d}</td><td>${d===ts.length?chip('All closed','good'):ts.some(taskOverdue)?chip('Overdue','bad'):chip('In progress','warn')}</td></tr>`;}).join('')}</tbody></table></div></section>`;}
+ else if(S.rtab==='grants'){const xs=S.approvals.filter(x=>x.kind==='github'||cf(asset(x.asset)));
+  const res=x=>x.stage==='done'?chip(x.kind==='revoke'?'Removed':'Granted','good'):x.stage==='rejected'?chip('Rejected','bad'):chip('Waiting: '+STAGE_LABEL[x.stage],'warn');
+  body=`<section class="card flush"><div class="tw"><table><thead><tr><th>Requested</th><th>Type</th><th>Person</th><th>What</th><th>Until</th><th>Approvals</th><th>Result</th></tr></thead><tbody>${xs.map(x=>`<tr><td class="nowrap">${fmt(x.created)}</td><td>${chip(KIND[x.kind][0],KIND[x.kind][1])}</td><td>${esc(name(x.who))}</td><td>${x.kind==='github'?'GitHub · '+esc(projName(x.project)):esc(assetTitle(asset(x.asset))+' · '+loginLabel(getLogin(asset(x.asset),x.login)))}</td><td class="nowrap">${x.until?fmt(x.until):'—'}</td>
+   <td>${x.approvals.filter(y=>y.stage!=='rejected').map(y=>esc(STAGE_LABEL[y.stage]+': '+name(y.u)+' '+fmt(y.at))).join('<br>')||'<span class="muted">None yet</span>'}</td><td>${res(x)}</td></tr>`).join('')}</tbody></table></div></section>
+  <p class="hint">Every grant and every removal, with each approver and date. This is the ISO evidence for access control.</p>`;}
+ else if(S.rtab==='manual'){const gh=S.gh.removals.filter(r=>r.how!=='GitHub App');const mt=S.tasks.filter(t=>t.kind==='manual'&&cf(asset(t.asset)));
+  body=`<section class="card flush"><h2 class="ct pad">GitHub removals done by hand<span class="count">${gh.length}</span></h2><div class="tw"><table><thead><tr><th>Date</th><th>Project</th><th>GitHub user</th><th>Removed by</th><th>Proof</th><th>Daily check</th></tr></thead><tbody>${gh.map(r=>`<tr><td>${fmt(r.at)}</td><td>${esc(projName(r.project))}</td><td class="mono">${esc(r.handle)}</td><td>${esc(r.by)}</td><td>${esc(r.proof)}</td><td>${r.verified?chip('Verified','good'):chip('Waiting','warn')}</td></tr>`).join('')||'<tr><td colspan="6" class="muted">None.</td></tr>'}</tbody></table></div></section>
+  <section class="card flush"><h2 class="ct pad">Provider logins changed by hand<span class="count">${mt.length}</span></h2><div class="tw"><table><thead><tr><th>Person removed</th><th>Asset · login</th><th>Opened</th><th>Closed</th><th>Steps</th><th>Note or proof</th><th>Status</th></tr></thead><tbody>${mt.map(t=>`<tr><td>${esc(name(t.person))}</td><td>${esc(taskTitle(t))}</td><td>${fmt(t.opened)}</td><td>${t.closed?fmt(t.closed)+' · '+esc(name(t.by)):'—'}</td><td>${t.ticks.filter(Boolean).length} of ${t.steps.length}</td><td>${esc(t.note||'—')}</td><td>${taskChip(t)}</td></tr>`).join('')}</tbody></table></div></section>
+  <p class="hint">Anything the Vault cannot remove by itself is listed here with who did it and the proof. Open items alert ISO after ${S.set.alertStd} days.</p>`;}
+ else if(S.rtab==='review'){const hs=allHolders().filter(x=>cf(x.a));
+  body=`<div class="kpis">${kpi('Confirmed',rs.done+' of '+rs.total,'')}${kpi('Due',fmt(S.review.due),'Started '+fmt(S.review.start))}${kpi('Sent for removal',Object.values(S.review.marks).filter(m=>!m.keep).length,'Through ISO approval')}</div>
+  <section class="card flush"><div class="tw"><table><thead><tr><th>Person</th><th>Asset · login</th><th>Committee</th><th>Until</th><th>Decision</th></tr></thead><tbody>${hs.map(x=>{const m=S.review.marks[x.l.id+'|'+x.h.u];return `<tr><td>${esc(name(x.h.u))}</td><td>${esc(assetTitle(x.a))} · ${esc(loginLabel(x.l))}</td><td>${esc(committeeOf(x.a).name)}</td><td>${fmt(x.h.until)}</td><td>${m?(m.keep?chip('Kept by '+name(m.by)+' · '+fmt(m.at),'good'):chip('Removal sent','warn')):chip('Not reviewed','warn')}</td></tr>`;}).join('')}</tbody></table></div></section>
+  <p class="hint">Committees confirm or remove each grant on their My committee page. Unreviewed rows on the due date go to ISO and management.</p>`;}
+ else if(S.rtab==='audit'){body=`<section class="card flush"><div class="tw"><table><thead><tr><th>When</th><th>Who</th><th>Action</th><th>What</th><th>Detail</th></tr></thead><tbody>${S.audit.map(x=>`<tr><td class="nowrap">${esc(x.at)}</td><td>${esc(x.who)}</td><td>${esc(x.action)}</td><td>${esc(x.target)}</td><td>${esc(x.reason)}</td></tr>`).join('')}</tbody></table></div></section><p class="hint">Append-only. Never holds a password, old value or new value.</p>`;}
+ else{const rv=S.audit.filter(x=>x.action.indexOf('Reveal')===0);
+  body=`<section class="card flush"><div class="tw"><table><thead><tr><th>When</th><th>Who</th><th>Result</th><th>Login</th><th>Reason</th></tr></thead><tbody>${rv.map(x=>`<tr><td class="nowrap">${esc(x.at)}</td><td>${esc(x.who)}</td><td>${x.action==='Reveal refused'?chip('Refused','bad'):x.action==='Revealed (privileged)'?chip('Privileged','warn'):chip('Revealed')}</td><td>${esc(x.target)}</td><td>${esc(x.reason)}</td></tr>`).join('')}</tbody></table></div></section>`;}
+ return head('ISO reports','Evidence for the ISO audit. No report ever contains a password.',`<select class="in" id="rc" data-change="rc" aria-label="Owner or client"><option value="">All owners and clients</option><option value="logimax" ${S.rc==='logimax'?'selected':''}>Logimax</option>${Object.keys(S.clients).map(c=>`<option value="${c}" ${S.rc===c?'selected':''}>${esc(S.clients[c])}</option>`).join('')}</select><button class="btn" data-act="export">Export to Excel</button>`)+tabsHTML(tabs,S.rtab,'rtab')+body;}
+
+function githubView(){const me=S.me,rl=role(),dev=(P(me).teams||[]).includes('dev'),manage=isLead(me)||rl==='admin';
+ const mm=ghCheck().filter(r=>r.result!=='ok').length;
+ const tabs=dev?[['my','My access'],['register','Project access']]:rl==='member'?[['register','Project access']]:[['register','Project access'],['check','Daily check',mm]];
+ if(!tabs.some(t=>t[0]===S.gtab))S.gtab=tabs[0][0];
+ const mode=S.gh.mode==='auto'?'Automatic: a GitHub App adds and removes team members':'Manual with proof: an owner makes the change and attaches proof';
+ let body='';
+ if(S.gtab==='my'){const mine=S.gh.reg.filter(r=>r.dev===me);const pend=S.approvals.filter(x=>x.kind==='github'&&x.who===me&&open(x));
+  body=`<div class="grid">${card('Your projects',mine.length?list(mine.map(r=>`<div class="li"><span><b>${esc(projName(r.project))}</b><small>${fmt(r.from)} to ${fmt(r.until)}</small></span>${ghStatus(r)==='active'?`<button class="btn sm" data-act="gh-request" data-project="${r.project}">Extend</button>`:chip('Ended')}</div>`)):empty('No project access yet.'))}
+  ${card('Waiting for approval',pend.length?list(pend.map(x=>`<a class="li" href="#approvals"><span><b>${esc(projName(x.project))}</b><small>Until ${fmt(x.until)}</small></span>${chip('With '+STAGE_LABEL[x.stage])}</a>`)):empty('Nothing waiting.'),pend.length)}</div>`;}
+ else if(S.gtab==='register'){
+  if(rl==='member'&&!dev)body=`<div class="card"><p class="empty">GitHub project access is for developers.</p></div>`;
+  else{const rows=S.gh.reg.filter(r=>rl!=='member'||r.dev===me||true);
+  body=`<section class="card flush"><div class="tw"><table><thead><tr><th>Developer</th><th>Project</th><th>From</th><th>Until</th><th>Status</th><th>Approved by</th><th>ISO</th></tr></thead><tbody>${rows.map(r=>{const st=ghStatus(r);const still=st==='ended'&&(S.gh.actual[r.project]||[]).includes(P(r.dev).github);
+   return `<tr><td>${esc(name(r.dev))}</td><td>${esc(projName(r.project))}</td><td>${fmt(r.from)}</td><td>${fmt(r.until)}</td><td>${st==='active'?chip('Active','good'):still?chip('Ended, still in GitHub','bad'):chip('Ended')}</td><td>${esc(name(r.by))}</td><td>${esc(name(r.iso))}</td></tr>`;}).join('')}
+   ${S.approvals.filter(x=>x.kind==='github'&&open(x)).map(x=>`<tr><td>${esc(name(x.who))}</td><td>${esc(projName(x.project))}</td><td>—</td><td>${fmt(x.until)}</td><td>${chip('Waiting: '+STAGE_LABEL[x.stage],'warn')}</td><td colspan="2">${esc(x.reason)}</td></tr>`).join('')}</tbody></table></div></section>`;}}
+ else{const rows=ghCheck();
+  body=`<div class="card"><div class="ph"><div><h2 class="ct">Last check: ${esc(S.gh.lastRun)}</h2><p class="sub">The Vault reads every project team in GitHub and compares it with the approved register.</p></div><div class="acts">${chip(rows.filter(r=>r.result==='ok').length+' match','good')}${mm?chip(mm+' mismatch','bad'):''}<button class="btn" data-act="ghrun">Run check now</button></div></div></div>
+  <section class="card flush"><div class="tw"><table><thead><tr><th>Project team</th><th>GitHub user</th><th>Person</th><th>Approved until</th><th>Result</th><th class="r">Action</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(projName(r.project))}</td><td class="mono">${esc(r.handle)}</td><td>${r.dev?esc(name(r.dev)):'<span class="muted">Unknown</span>'}</td><td>${r.until?fmt(r.until):'—'}</td><td>${chip(r.label,r.result==='ok'?'good':'bad')}</td>
+   <td class="r nowrap">${r.result==='ok'?'':manage?`<button class="btn sm dng" data-act="ghremove" data-project="${r.project}" data-handle="${r.handle}">${S.gh.mode==='auto'?'Remove now':'Mark removed'}</button>`:rl==='iso'?chip('ISO alerted daily','bad'):''}</td></tr>`).join('')}</tbody></table></div></section>
+  ${S.gh.removals.length?card('Removals since the last check',`<div class="tw"><table><thead><tr><th>Project</th><th>GitHub user</th><th>How</th><th>Proof</th><th>Verified</th></tr></thead><tbody>${S.gh.removals.map(r=>`<tr><td>${esc(projName(r.project))}</td><td class="mono">${esc(r.handle)}</td><td>${esc(r.how)} · ${esc(r.by)}</td><td>${esc(r.proof||'—')}</td><td>${r.verified?chip('Verified by daily check','good'):chip('Waiting for next check','warn')}</td></tr>`).join('')}</tbody></table></div>`):''}`;}
+ const acts=(dev?'<button class="btn pri" data-act="gh-request">Request project access</button>':'')+(manage?`<button class="btn" data-act="ghmode">Switch to ${S.gh.mode==='auto'?'manual':'automatic'}</button>`:'');
+ return head('GitHub access',`Access per project, only while you work on it. ${esc(mode)}.`,acts)+tabsHTML(tabs,S.gtab,'gtab')+body;}
+
+/* ---------- dynamic form ---------- */
+function emptyDraft(t){const rows={};t.sections.filter(s=>s.repeat).forEach(s=>{rows[s.id]=s.login&&t.defaults?t.defaults.map(d=>({role:d.label,_team:d.team,_priv:!!d.priv})):[{}];});return{tpl:t.id,values:{},rows};}
+function newDraft(){const t=tplById('portal');return Object.assign({owner:'client',client:clientIds()[0],name:''},emptyDraft(t));}
+function draftFrom(a){const t=tplOf(a);const rows=JSON.parse(JSON.stringify(a.rows||{}));
+ const ls=t.sections.find(s=>s.login);if(ls)rows[ls.id]=a.logins.map(l=>Object.assign({_lid:l.id,_priv:l.priv},l.vals));
+ t.sections.filter(s=>s.repeat&&!rows[s.id]).forEach(s=>rows[s.id]=[]);
+ return{editId:a.id,owner:a.owner,client:a.client,tpl:a.tpl,name:a.name,values:JSON.parse(JSON.stringify(a.values)),rows};}
+function inputFor(f,val,path,id,preview,edit){const dis=preview?'disabled':'';const v=val==null?'':val;
+ const base=`class="in" id="${id}" data-path="${path}" ${dis}`;
+ switch(f.type){
+  case 'longtext':return `<textarea ${base} class="in ta">${esc(v)}</textarea>`;
+  case 'secretnote':return `<textarea ${base} class="in ta" placeholder="${edit?'Leave blank to keep the saved value':'Encrypted in your browser'}"></textarea>`;
+  case 'dropdown':return `<select ${base}><option value="">Choose…</option>${(S.opts[f.opts]||[]).map(o=>`<option ${o===v?'selected':''}>${esc(o)}</option>`).join('')}</select>`;
+  case 'yesno':return `<select ${base}><option value="">Choose…</option><option ${v==='Yes'?'selected':''}>Yes</option><option ${v==='No'?'selected':''}>No</option></select>`;
+  case 'person':return `<select ${base}><option value="">Choose…</option>${Object.keys(S.people).filter(k=>S.people[k].active).map(k=>`<option value="${k}" ${k===v?'selected':''}>${esc(name(k))}</option>`).join('')}</select>`;
+  case 'secret':return `<input ${base} type="password" autocomplete="new-password" placeholder="${edit?'Leave blank to keep the saved value':'Encrypted in your browser'}">`;
+  case 'date':return `<input ${base} type="date" value="${esc(v)}">`;
+  case 'number':return `<input ${base} type="number" value="${esc(v)}">`;
+  case 'url':return `<input ${base} type="url" value="${esc(v)}" placeholder="https://">`;
+  case 'email':return `<input ${base} type="email" value="${esc(v)}">`;
+  default:return `<input ${base} type="text" value="${esc(v)}">`;}}
+function fieldLabel(f){return esc(f.label)+(f.req?' *':'')+(isSecret(f)?' '+LOCK:'')+(f.expiry?' '+CLOCK:'');}
+function formSections(t,d,preview){const edit=!!d.editId;
+ return t.sections.map(s=>{const fs=s.fields.filter(f=>!f.off);
+  if(!s.repeat){const v=d.values[s.id]||{};
+   return `<section class="card"><h2 class="ct">${esc(s.title)}</h2><div class="fgrid">${fs.map(f=>{const id=`${preview?'pv':'fm'}-${s.id}-${f.id}`;return `<label class="fld" for="${id}"><span>${fieldLabel(f)}</span>${inputFor(f,v[f.id],`v|${s.id}|${f.id}`,id,preview,edit)}</label>`;}).join('')}</div></section>`;}
+  const rows=d.rows[s.id]||[];
+  return `<section class="card"><h2 class="ct">${esc(s.title)}<span class="count">${rows.length}</span>${s.login?chip('Access per row','acc'):''}</h2>
+  ${rows.map((r,i)=>`<div class="rowbox"><div class="rowhead"><span>${s.login?(r._lid?'Saved login':'New login'):'Row '+(i+1)}${r._team?' · default access: '+esc(S.teams.find(x=>x.id===r._team).name)+' (sent to ISO)':''}${r._priv?' · '+chip('Privileged','warn'):''}</span>${preview?'':`<button type="button" class="btn sm ghost dng" data-act="delrow" data-s="${s.id}" data-i="${i}">Remove</button>`}</div>
+   <div class="fgrid">${fs.map(f=>{const id=`${preview?'pv':'fm'}-${s.id}-${i}-${f.id}`;return `<label class="fld" for="${id}"><span>${fieldLabel(f)}</span>${inputFor(f,r[f.id],`r|${s.id}|${i}|${f.id}`,id,preview,edit&&!!r._lid)}</label>`;}).join('')}</div></div>`).join('')}
+  ${preview?'':`<div><button type="button" class="btn sm" data-act="addrow" data-s="${s.id}">+ Add ${s.login?'login':'row'}</button></div>`}</section>`;}).join('');}
+function assetFormView(editId){
+ if(role()!=='custodian')return noAccess();
+ if(editId){const a=asset(editId);if(!a||!isCust(S.me,a))return noAccess();if(!S.draft||S.draft.editId!==editId)S.draft=draftFrom(a);}
+ else if(!S.draft||S.draft.editId)S.draft=newDraft();
+ const d=S.draft,t=tplById(d.tpl);
+ const cats=S.tpl.filter(x=>x.active&&(x.owner==='both'||x.owner===d.owner));
+ return `<nav class="crumb" aria-label="Breadcrumb"><a href="#assets">Assets</a> / ${editId?esc(d.name):'Add asset'}</nav>`+
+ head(editId?'Edit asset':'Add asset','The form comes from the category template in Masters. Fields marked with a lock are encrypted in your browser before saving.')+
+ `<section class="card"><div class="fgrid">
+  <label class="fld" for="d-owner"><span>Owner</span><select class="in" id="d-owner" data-change="downer" ${editId?'disabled':''}><option value="client" ${d.owner==='client'?'selected':''}>Client</option><option value="logimax" ${d.owner==='logimax'?'selected':''}>Logimax</option></select></label>
+  ${d.owner==='client'?`<label class="fld" for="d-client"><span>Client</span><select class="in" id="d-client" data-change="dclient" ${editId?'disabled':''}>${Object.keys(S.clients).filter(c=>S.cmeta[c].status==='active'||c===d.client).map(c=>`<option value="${c}" ${d.client===c?'selected':''}>${esc(S.clients[c])}</option>`).join('')}</select></label>`:''}
+  <label class="fld" for="d-tpl"><span>Category</span><select class="in" id="d-tpl" data-change="dtpl" ${editId?'disabled':''}>${cats.map(x=>`<option value="${x.id}" ${d.tpl===x.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label>
+  <label class="fld" for="d-name"><span>Asset name *</span><input class="in" id="d-name" data-input="dname" value="${esc(d.name)}" placeholder="e.g. Admin portal"></label></div>
+  <p class="hint">Looked after by ${esc((d.owner==='logimax'?S.committees[1]:S.committees[0]).name)}. Clients come from Masters → Clients (imported from PM's client list), so nothing is typed twice.</p></section>`+
+ formSections(t,d,false)+
+ `<div class="acts"><button class="btn pri" data-act="saveasset">${editId?'Save changes':'Save asset'}</button><a class="btn" href="${editId?'#asset-'+editId:'#assets'}" data-act="canceldraft">Cancel</a><span class="hint" id="form-err"></span></div>`;}
+
+/* ---------- masters ---------- */
+function mastersView(){if(role()!=='admin')return noAccess();
+ const tabs=[['clients','Clients'],['categories','Categories'],['builder','Template builder'],['committees','Committees'],['teams','Teams'],['options','Option lists']];
+ let body;
+ if(S.mtab==='clients')body=clientsEd();else if(S.mtab==='categories')body=catTable();else if(S.mtab==='builder')body=builder();else if(S.mtab==='committees')body=committeesEd();else if(S.mtab==='teams')body=teamsEd();else body=optionsEd();
+ return head('Masters','Clients, categories, their forms, their menu pages, committees and teams are all set here. Nothing is hard-coded.')+tabsHTML(tabs,S.mtab,'mtab')+body;}
+function clientsEd(){if(S.imp)return importPreview(S.imp);const ids=Object.keys(S.clients);
+ return `<div class="acts"><button class="btn pri" data-act="impopen">Import clients</button><button class="btn" data-act="impcsv">Download template</button></div>
+ <p class="note acc">PM sync is not connected yet, so clients come in by file import. Rows are matched on the PM client code, so the PM sync later updates these same clients instead of adding them again. Import never deletes a client; set its status to Inactive instead.</p>
+ <section class="card flush"><div class="tw"><table><thead><tr><th>PM client code</th><th>Client</th><th>Status</th><th class="r">Assets</th><th>Last updated</th><th class="r"></th></tr></thead><tbody>${ids.map(c=>{const m=S.cmeta[c],n=S.assets.filter(a=>a.client===c).length;
+  return `<tr><td class="mono">${esc(m.code)}</td><td><b>${esc(S.clients[c])}</b></td><td>${m.status==='active'?chip('Active','good'):chip('Inactive','')}</td><td class="r">${n}</td><td>${fmt(m.updated)} · ${esc(m.src)}</td><td class="r">${n?`<button class="btn sm" data-act="clientassets" data-c="${c}">View assets</button>`:''}</td></tr>`;}).join('')}</tbody></table></div></section>
+ ${card('Import history',`<div class="tw"><table><thead><tr><th>When</th><th>By</th><th>File</th><th class="r">New</th><th class="r">Updated</th><th class="r">No change</th><th class="r">Skipped</th></tr></thead><tbody>${S.imports.map(x=>`<tr><td>${esc(x.at)}</td><td>${esc(x.by)}</td><td class="mono">${esc(x.file)}</td><td class="r">${x.added}</td><td class="r">${x.updated}</td><td class="r">${x.same}</td><td class="r">${x.errors}</td></tr>`).join('')}</tbody></table></div>`,S.imports.length)}`;}
+function csvRows(text){const out=[];let row=[],cell='',q=false;text=String(text).replace(/^﻿/,'');
+ for(let i=0;i<text.length;i++){const ch=text[i];
+  if(q){if(ch==='"'){if(text[i+1]==='"'){cell+='"';i++;}else q=false;}else cell+=ch;}
+  else if(ch==='"')q=true;else if(ch===','){row.push(cell);cell='';}
+  else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&text[i+1]==='\n')i++;row.push(cell);out.push(row);row=[];cell='';}
+  else cell+=ch;}
+ if(cell||row.length){row.push(cell);out.push(row);}
+ return out.filter(r=>r.some(c=>c.trim()));}
+function parseClients(text){const rows=csvRows(text);if(!rows.length)return{err:'The file is empty.'};
+ const hdr=rows[0].map(h=>h.trim().toLowerCase().replace(/[^a-z]/g,''));
+ const ci=hdr.findIndex(h=>['clientcode','code','pmclientcode','clientid'].includes(h)),ni=hdr.findIndex(h=>['clientname','name','client'].includes(h)),si=hdr.indexOf('status');
+ if(ci<0||ni<0)return{err:'The first row must hold the column names: client_code, client_name, status.'};
+ if(rows.length>5001)return{err:'Up to 5,000 rows per file.'};
+ const byCode={},byName={};Object.keys(S.clients).forEach(id=>{byCode[S.cmeta[id].code.toLowerCase()]=id;byName[S.clients[id].toLowerCase()]=id;});
+ const seen={},newNames={},out=[];
+ rows.slice(1).forEach((r,i)=>{const code=(r[ci]||'').trim(),nm=(r[ni]||'').trim().replace(/\s+/g,' '),st=si<0?'active':((r[si]||'').trim().toLowerCase()||'active');
+  const x={line:i+2,code,name:nm,status:st},k=code.toLowerCase(),nk=nm.toLowerCase();
+  if(!code)x.err='No client code';else if(!nm)x.err='No client name';else if(code.length>30||nm.length>120)x.err='Code or name too long';
+  else if(!['active','inactive'].includes(st))x.err='Status must be Active or Inactive';
+  else if(seen[k])x.err='Code repeated in this file (line '+seen[k]+')';
+  else{seen[k]=x.line;const id=byCode[k],other=byName[nk];
+   if(other&&other!==id)x.err='Name already used by '+S.cmeta[other].code;
+   else if(newNames[nk]&&!id)x.err='Name repeated in this file (line '+newNames[nk]+')';
+   else if(!id){x.act='new';newNames[nk]=x.line;}
+   else{const ch=[];if(S.clients[id]!==nm)ch.push('Name: '+S.clients[id]+' → '+nm);const cp=s=>s.charAt(0).toUpperCase()+s.slice(1);if(S.cmeta[id].status!==st)ch.push('Status: '+cp(S.cmeta[id].status)+' → '+cp(st));x.id=id;x.act=ch.length?'update':'same';x.ch=ch;}}
+  out.push(x);});
+ if(!out.length)return{err:'There are no rows under the column names.'};
+ return{rows:out};}
+function importPreview(imp){const n=k=>imp.rows.filter(r=>k==='err'?r.err:!r.err&&r.act===k).length;const go_=n('new')+n('update');
+ const missing=Object.keys(S.clients).filter(id=>!imp.rows.some(r=>r.id===id)).length;
+ const lab={new:chip('New','good'),update:chip('Update','acc'),same:chip('No change','')};const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+ return card('Check before importing · '+esc(imp.file),`<div class="chips">${chip(n('new')+' new','good')}${chip(n('update')+' to update','acc')}${chip(n('same')+' no change')}${chip(n('err')+' skipped','bad')}</div>
+ ${missing?`<p class="hint">${missing} existing client${missing>1?'s are':' is'} not in this file and stay${missing>1?'':'s'} as ${missing>1?'they are':'it is'}. Import never deletes.</p>`:''}
+ <div class="tw"><table><thead><tr><th class="r">Line</th><th>PM client code</th><th>Client</th><th>Status</th><th>Result</th></tr></thead><tbody>${imp.rows.map(r=>`<tr><td class="r muted">${r.line}</td><td class="mono">${r.code?esc(r.code):'—'}</td><td>${r.name?esc(r.name):'—'}</td><td>${esc(cap(r.status))}</td><td>${r.err?chip('Skipped','bad')+' <span class="muted">'+esc(r.err)+'</span>':lab[r.act]+(r.ch&&r.ch.length?' <span class="muted">'+esc(r.ch.join(' · '))+'</span>':'')}</td></tr>`).join('')}</tbody></table></div>
+ <div class="acts"><button class="btn pri" data-act="impgo" ${go_?'':'disabled'}>Import ${go_} row${go_===1?'':'s'}</button><button class="btn" data-act="impcancel">Cancel</button></div>
+ <p class="hint">Nothing is saved until you press Import. Fix the skipped rows in the file and import it again; rows already imported come back as No change.</p>`);}
+function catTable(){return `<div class="acts"><button class="btn pri" data-act="addcat">+ Add category</button></div>
+ <section class="card flush"><div class="tw"><table><thead><tr><th>Category</th><th>Menu page</th><th>Owner</th><th>Access type</th><th class="r">Sections</th><th class="r">Fields</th><th class="r">Assets</th><th>Status</th><th class="r">Actions</th></tr></thead><tbody>${S.tpl.map(t=>`<tr><td><b>${esc(t.name)}</b>${t.productApi?' '+chip('Product API','acc'):''}</td><td>${t.screen.menu?esc(t.screen.label)+` <span class="muted">#${t.screen.order}</span>`:'<span class="muted">Not in menu</span>'}</td><td>${t.owner==='both'?'Logimax or client':t.owner==='logimax'?'Logimax':'Client'}</td><td>${esc(t.access)}</td><td class="r">${t.sections.length}</td><td class="r">${t.sections.reduce((n,s)=>n+s.fields.filter(f=>!f.off).length,0)}</td><td class="r">${S.assets.filter(a=>a.tpl===t.id).length}</td><td>${t.active?chip('Active','good'):chip('Switched off')}</td>
+ <td class="r nowrap"><button class="btn sm" data-act="edittpl" data-id="${t.id}">Edit form</button> <button class="btn sm" data-act="edittpl" data-id="${t.id}" data-b="screen">Set up screen</button><button class="btn sm ghost" data-act="toggletpl" data-id="${t.id}">${t.active?'Switch off':'Switch on'}</button></td></tr>`).join('')}</tbody></table></div></section>`;}
+function fieldUsed(t,s,f){return S.assets.some(a=>a.tpl===t.id&&(s.login?a.logins.some(l=>l.vals[f.id]||l.secrets[f.id]):s.repeat?(a.rows[s.id]||[]).some(r=>r[f.id]):(a.values[s.id]||{})[f.id]));}
+function builder(){const t=tplById(S.btpl)||S.tpl[0];S.btpl=t.id;
+ const flag=(si,fi,f,k,l)=>`<label for="fl-${si}-${fi}-${k}"><input type="checkbox" id="fl-${si}-${fi}-${k}" data-tb="flag" data-k="${k}" data-s="${si}" data-f="${fi}" ${f[k]?'checked':''}> ${l}</label>`;
+ const fieldEd=(s,si,f,fi)=>{const used=fieldUsed(t,s,f);return `<div class="frow ${f.off?'off':''}">
+  <input class="in" id="fb-${si}-${fi}" value="${esc(f.label)}" data-tb="flabel" data-s="${si}" data-f="${fi}" aria-label="Field label">
+  <select class="in" id="ft-${si}-${fi}" data-tb="ftype" data-s="${si}" data-f="${fi}" aria-label="Field type">${TYPES.map(([k,l])=>`<option value="${k}" ${f.type===k?'selected':''}>${l}</option>`).join('')}</select>
+  <div class="nowrap"><button class="btn sm ghost" data-act="mvf" data-s="${si}" data-f="${fi}" data-d="-1" aria-label="Move up">↑</button><button class="btn sm ghost" data-act="mvf" data-s="${si}" data-f="${fi}" data-d="1" aria-label="Move down">↓</button><button class="btn sm ghost dng" data-act="delf" data-s="${si}" data-f="${fi}">${used?(f.off?'Switch on':'Switch off'):'Remove'}</button></div>
+  <div class="flags">${f.type==='dropdown'?`<label for="fo-${si}-${fi}">List <select class="in sm" id="fo-${si}-${fi}" data-tb="fopts" data-s="${si}" data-f="${fi}">${Object.keys(S.opts).map(k=>`<option value="${k}" ${f.opts===k?'selected':''}>${k}</option>`).join('')}</select></label>`:''}
+  ${flag(si,fi,f,'req','Required')}${f.type==='date'?flag(si,fi,f,'expiry','Track expiry'):''}${isSecret(f)?chip('Secret: encrypted, never listed or searched','warn'):flag(si,fi,f,'list','Summary on All assets')+flag(si,fi,f,'search','Searchable')}
+  ${f.off?chip('Switched off: kept on old records'):''}${used&&!f.off?chip('In use: can only be switched off'):''}</div></div>`;};
+ return `<section class="card"><div class="fgrid">
+  <label class="fld" for="b-cat"><span>Category</span><select class="in" id="b-cat" data-change="btpl">${S.tpl.map(x=>`<option value="${x.id}" ${x.id===t.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label>
+  <label class="fld" for="b-name"><span>Name</span><input class="in" id="b-name" value="${esc(t.name)}" data-tb="tname"></label>
+  <label class="fld" for="b-owner"><span>Who can own it</span><select class="in" id="b-owner" data-tb="towner"><option value="client" ${t.owner==='client'?'selected':''}>Client</option><option value="logimax" ${t.owner==='logimax'?'selected':''}>Logimax</option><option value="both" ${t.owner==='both'?'selected':''}>Logimax or client</option></select></label>
+  <label class="fld" for="b-access"><span>Access type</span><select class="in" id="b-access" data-tb="taccess">${ACCESS_TYPES.map(x=>`<option ${t.access===x?'selected':''}>${x}</option>`).join('')}</select></label></div>
+  <label class="ck" for="b-api"><input type="checkbox" id="b-api" data-tb="tapi" ${t.productApi?'checked':''}> Our own product: passwords change in one click through the product API</label>
+  <label class="fld" for="b-exit"><span>Exit checklist, one step per line</span><textarea class="in ta" id="b-exit" data-tb="texit">${esc(t.exit.join('\n'))}</textarea></label></section>
+ ${tabsHTML([['form','Form fields'],['screen','List screen & menu']],S.btab,'btab')}
+ ${S.btab==='screen'?screenEd(t):`<div class="bgrid"><div class="col">${t.sections.map((s,si)=>`<section class="card"><div class="fgrid"><label class="fld" for="st-${si}"><span>Section title</span><input class="in" id="st-${si}" value="${esc(s.title)}" data-tb="stitle" data-s="${si}"></label>
+  <div class="fld"><span>Behaviour</span><label class="ck" for="sr-${si}"><input type="checkbox" id="sr-${si}" data-tb="srepeat" data-s="${si}" ${s.repeat?'checked':''} ${s.login?'disabled':''}> Repeatable (add many rows)</label><label class="ck" for="sl-${si}"><input type="checkbox" id="sl-${si}" data-tb="slogin" data-s="${si}" ${s.login?'checked':''}> Holds logins (access per row)</label></div></div>
+  <div>${s.fields.map((f,fi)=>fieldEd(s,si,f,fi)).join('')}</div><div class="acts"><button class="btn sm" data-act="addfield" data-s="${si}">+ Add field</button></div></section>`).join('')}
+  <div><button class="btn" data-act="addsection">+ Add section</button></div></div>
+  <div class="col"><section class="card"><h2 class="ct">Live preview</h2><p class="hint">The add-asset form people will see. Change a field on the left and it updates here.</p></section>${formSections(t,emptyDraft(t),true)}</div></div>`}`;}
+function screenEd(t){const sc=t.screen;const all=colOptions(t);const sel=sc.cols.filter(k=>all.includes(k)),rest=all.filter(k=>!sel.includes(k));const fo=filterOptions(t);
+ const colRow=(k,on,i)=>`<div class="row"><label class="ck" for="sc-c-${k.replace(/[^a-z0-9]/gi,'')}"><input type="checkbox" id="sc-c-${k.replace(/[^a-z0-9]/gi,'')}" data-sc="col" data-k="${k}" ${on?'checked':''}> ${esc(colLabel(t,k))}${k.indexOf('f:')===0?'':' <span class="muted">(built in)</span>'}</label>${on?`<span class="nowrap"><button class="btn sm ghost" data-act="mvc" data-i="${i}" data-d="-1" aria-label="Move up">↑</button><button class="btn sm ghost" data-act="mvc" data-i="${i}" data-d="1" aria-label="Move down">↓</button></span>`:''}</div>`;
+ return `<div class="bgrid"><div class="col">
+ <section class="card"><h2 class="ct">Menu</h2>
+  <label class="ck" for="sc-menu"><input type="checkbox" id="sc-menu" data-sc="menu" ${sc.menu?'checked':''}> Show this category as its own page in the side menu, under Assets</label>
+  <div class="fgrid"><label class="fld" for="sc-label"><span>Menu and page name</span><input class="in" id="sc-label" data-sc="label" value="${esc(sc.label)}"></label>
+  <label class="fld" for="sc-order"><span>Position in the menu</span><input class="in" id="sc-order" type="number" min="1" data-sc="order" value="${sc.order}"></label></div>
+  <label class="fld" for="sc-desc"><span>Line under the page title</span><input class="in" id="sc-desc" data-sc="desc" value="${esc(sc.desc||'')}"></label></section>
+ <section class="card"><h2 class="ct">Table columns<span class="count">${sel.length}</span></h2><p class="hint">Tick the columns and set their order. Secret fields never appear here: they cannot be shown in a list, filtered or searched.</p>
+  <div class="colpick">${sel.map((k,i)=>colRow(k,true,i)).join('')}${rest.map(k=>colRow(k,false)).join('')}</div></section>
+ <section class="card"><h2 class="ct">Filters</h2><p class="hint">Drop-down and Yes/No fields can become filters. Search always looks at fields marked Searchable.</p>
+  <div class="chips">${fo.map(k=>`<label class="ck" for="sc-f-${k.replace(/[^a-z0-9]/gi,'')}"><input type="checkbox" id="sc-f-${k.replace(/[^a-z0-9]/gi,'')}" data-sc="filter" data-k="${k}" ${sc.filters.includes(k)?'checked':''}> ${esc(filterLabel(t,k))}</label>`).join('')||'<span class="muted">Add a drop-down field to get filters.</span>'}</div></section>
+ <section class="card"><h2 class="ct">Layout</h2><div class="fgrid">
+  <label class="fld" for="sc-group"><span>Group rows by</span><select class="in" id="sc-group" data-sc="group">${[['none','No grouping'],['client','Owner / client'],['owner','Logimax vs clients']].map(([v,l])=>`<option value="${v}" ${sc.group===v?'selected':''}>${l}</option>`).join('')}</select></label>
+  <label class="fld" for="sc-sort"><span>Sort by</span><select class="in" id="sc-sort" data-sc="sort">${[['name','Asset name'],['client','Owner / client'],['expiry','Next renewal first']].map(([v,l])=>`<option value="${v}" ${sc.sort===v?'selected':''}>${l}</option>`).join('')}</select></label></div>
+  <label class="ck" for="sc-tiles"><input type="checkbox" id="sc-tiles" data-sc="tiles" ${sc.tiles?'checked':''}> Show count tiles above the table</label></section>
+ <div class="acts"><button class="btn pri" data-act="savescreen">Save screen</button>${sc.menu&&t.active?`<a class="btn" href="#cat-${t.id}">Open the page</a>`:''}</div></div>
+ <div class="col"><section class="card"><h2 class="ct">Live preview</h2><p class="hint">What people see when they open ${esc(sc.label)} from the menu. Each person still sees only the assets they are allowed to.</p></section><div class="pvbox">${catScreen(t,true)}</div></div></div>`;}
+function committeesEd(){return `<div class="grid">${S.committees.map((c,ci)=>`<section class="card"><h2 class="ct">${esc(c.name)}</h2><p class="sub">${esc(c.scope)}. Members can reveal every login in scope, approve access, and close exit tasks.</p>
+ <div class="list">${c.members.map(m=>`<div class="li"><span><b>${esc(name(m))}</b><small>${S.nda[m]?'NDA signed '+fmt(S.nda[m]):'NDA not recorded'}</small></span><span class="acts">${S.nda[m]?chip('NDA','good'):`<button class="btn sm" data-act="nda" data-u="${m}">Record NDA</button>`}<button class="btn sm ghost dng" data-act="delmember" data-c="${ci}" data-u="${m}" ${c.members.length<=2?'disabled title="A committee needs at least 2 members"':''}>Remove</button></span></div>`).join('')}</div>
+ <label class="fld" for="cm-${ci}"><span>Add member</span><select class="in" id="cm-${ci}" data-change="addmember" data-c="${ci}"><option value="">Choose a person…</option>${Object.keys(S.people).filter(k=>S.people[k].active&&!c.members.includes(k)&&!(S.people[k].teams||[]).length).map(k=>`<option value="${k}">${esc(name(k))}</option>`).join('')}</select></label></section>`).join('')}</div>
+ <p class="hint">A committee is set once for a client group or category. An asset can point to a different committee when needed.</p>`;}
+function teamsEd(){return `<div class="grid">${S.teams.map(t=>{const ms=Object.keys(S.people).filter(k=>(S.people[k].teams||[]).includes(t.id));
+ return `<section class="card"><h2 class="ct">${esc(t.name)}<span class="count">${ms.length}</span></h2><div class="chips">${ms.map(m=>chip(name(m)+(S.people[m].active?'':' (left)'),S.people[m].active?'':'')).join('')}</div><p class="hint">Templates can give a team default access to one login, for example Support → Support login. Each grant still goes to ISO.</p></section>`;}).join('')}</div>`;}
+function optionsEd(){return `<div class="grid">${Object.keys(S.opts).map(k=>`<section class="card"><h2 class="ct">${esc(k)}<span class="count">${S.opts[k].length}</span></h2><div class="chips">${S.opts[k].map((o,i)=>`<span class="chip">${esc(o)}<button aria-label="Remove ${esc(o)}" data-act="delopt" data-k="${k}" data-i="${i}">×</button></span>`).join('')}</div>
+ <form class="form row" data-form="addopt" data-k="${k}"><input class="in" id="op-${k}" placeholder="New value" aria-label="New value for ${esc(k)}"><button class="btn sm">Add</button></form></section>`).join('')}</div>`;}
+
+/* ---------- settings ---------- */
+function settingsView(){if(role()!=='admin')return noAccess();const st=S.set;
+ const cb=(path,on,l,dis)=>`<label class="ck" for="${path.replace(/\|/g,'-')}"><input type="checkbox" id="${path.replace(/\|/g,'-')}" data-set="${path}" ${on?'checked':''} ${dis?'disabled':''}> ${l}</label>`;
+ return head('Settings','How the Vault behaves. Every change here is written to the audit log.','<button class="btn pri" data-act="savesettings">Save settings</button>')+
+ `<section class="card"><h2 class="ct">Renewal reminders</h2><div class="tw"><table><thead><tr><th>Rule</th><th>Days before expiry</th><th>Send to</th><th>Channels</th></tr></thead><tbody>${st.reminders.map((r,i)=>`<tr><td><input class="in" id="rn-${i}" data-set="r|${i}|name" value="${esc(r.name)}" aria-label="Rule name"></td><td><input class="in" id="rd-${i}" data-set="r|${i}|days" value="${esc(r.days)}" aria-label="Days before expiry"></td>
+ <td>${cb(`r|${i}|to|owner`,r.to.owner,'Owner')}${cb(`r|${i}|to|cust`,r.to.cust,'Custodians')}${cb(`r|${i}|to|assigned`,r.to.assigned,'Assigned person')}${cb(`r|${i}|to|iso`,r.to.iso,'ISO manager')}</td>
+ <td>${cb(`r|${i}|ch|vault`,r.ch.vault,'Vault')}${cb(`r|${i}|ch|email`,r.ch.email,'Email')}${cb(`r|${i}|ch|pm`,r.ch.pm,'PM notification')}${cb(`r|${i}|ch|wa`,false,'WhatsApp (after integration)',true)}</td></tr>`).join('')}</tbody></table></div>
+ <div><button class="btn sm" data-act="addrule">+ Add rule</button></div><p class="hint">A category can use its own rule, and an asset can override its category. Messages carry the asset name, owner, expiry date and a Vault link only.</p></section>
+ <div class="grid"><section class="card"><h2 class="ct">ISO alert timing</h2><label class="fld" for="as"><span>Exit task overdue after (days)</span><input class="in" id="as" type="number" min="0" data-set="alertStd" value="${st.alertStd}"></label><label class="fld" for="ap"><span>Privileged logins: overdue after (days)</span><input class="in" id="ap" type="number" min="0" data-set="alertPriv" value="${st.alertPriv}"></label><label class="fld" for="am"><span>Escalate to management after (days)</span><input class="in" id="am" type="number" min="1" data-set="alertMgmt" value="${st.alertMgmt}"></label><p class="hint">After the first limit, ISO gets an email every day until the task is closed. After the last one, it also shows on the Management overview.</p></section>
+ <section class="card"><h2 class="ct">Reveal and sessions</h2><label class="fld" for="ah"><span>Hide a revealed password after (seconds)</span><input class="in" id="ah" type="number" min="5" data-set="autohide" value="${st.autohide}"></label><label class="fld" for="id"><span>Sign out after idle (minutes)</span><input class="in" id="id" type="number" min="1" data-set="idle" value="${st.idle}"></label></section>
+ <section class="card"><h2 class="ct">Working outside the VPN</h2><p class="sub">Up to 2 people. They must use 2FA, admins are alerted on every outside login, and the list is reviewed monthly.</p><div class="chips">${st.vpnExempt.map(u=>`<span class="chip warn">${esc(name(u))}<button aria-label="Remove ${esc(name(u))}" data-act="delvpn" data-u="${u}">×</button></span>`).join('')||'<span class="muted">Nobody</span>'}</div>
+ ${st.vpnExempt.length<2?`<label class="fld" for="vx"><span>Add a person</span><select class="in" id="vx" data-change="addvpn"><option value="">Choose…</option>${Object.keys(S.people).filter(k=>S.people[k].active&&!st.vpnExempt.includes(k)).map(k=>`<option value="${k}">${esc(name(k))}</option>`).join('')}</select></label>`:'<p class="hint">The limit of 2 is reached.</p>'}</section>
+ <section class="card"><h2 class="ct">Recovery key holders</h2><p class="sub">Any 2 of the 3 approve a recovery. Named at setup; holders must not be developers or AWS admins.</p>${st.holders.map((h,i)=>`<label class="fld" for="kh-${i}"><span>Holder ${i+1}</span><input class="in" id="kh-${i}" data-set="h|${i}" value="${esc(h)}"></label>`).join('')}</section>
+ <section class="card"><h2 class="ct">GitHub</h2><label class="ck" for="gm-a"><input type="radio" name="gm" id="gm-a" data-set="ghmode" value="auto" ${S.gh.mode==='auto'?'checked':''}> Automatic: a GitHub App adds and removes team members</label><label class="ck" for="gm-m"><input type="radio" name="gm" id="gm-m" data-set="ghmode" value="manual" ${S.gh.mode==='manual'?'checked':''}> Manual with proof</label><p class="hint">The daily check runs in both modes.</p></section></div>`;}
+
+/* ---------- prototype guide (not part of the Vault) ---------- */
+const J=(p,h,label,extra,set)=>`<button class="btn sm" data-act="jump" data-p="${p}" data-h="${h}"${extra?` data-x="${extra}"`:''}${set?` data-set="${set}"`:''}>${label||'Open'}</button>`;
+const ROLES_GUIDE=[
+ {r:'member',p:'arun',alt:'karthik',t:'User login',who:'Support, Implementation and Development staff, account managers',sees:['Only the assets where they hold a login','Other logins in that asset show as locked, with Request access','Their own access end dates'],can:['Reveal their own logins with 2FA and a reason','Request or extend access','Developers: request GitHub project access'],cant:['See other clients or assets','Approve anything']},
+ {r:'custodian',p:'ravi',t:'Committee login',who:'2 to 3 custodians per client group or category, NDA signed',sees:['Every asset and login their committee looks after','Who holds each login, and the quarterly access review'],can:['Reveal any login in scope','Add and edit assets','Give or remove access (goes to ISO)','Approve requests, run leaver password changes, close exit checklists'],cant:['Give the final approval (ISO does)','Change masters or settings']},
+ {r:'iso',p:'lakshmi',t:'ISO login',who:'ISO manager',sees:['All assets and who holds what, read only','KPI tiles and compliance checks','All ISO reports and alerts'],can:['Final approval for every grant and removal','Watch overdue exit tasks and GitHub mismatches','Export audit evidence'],cant:['Reveal any password','Edit assets']},
+ {r:'mgmt',p:'mohan',t:'Management login',who:'Directors / MD',sees:['Overview: counts, risks, renewals','Compliance checks and escalations','ISO reports and GitHub register, read only'],can:['Download the board report','Follow escalations'],cant:['Reveal any password','Approve or change anything']},
+ {r:'admin',p:'suresh',t:'Vault admin login',who:'1 to 2 people named at setup',sees:['Masters, category screens, committees, teams','Settings, people and leavers'],can:['Build categories and their screens','Mark a leaver inactive','Set reminders, alert days, VPN exceptions'],cant:['Reveal any password: admins get no automatic secret access']}];
+const MATRIX=[
+ ['Dashboard',['Own','Committee','KPIs + checks','Overview','Own']],
+ ['My access / My committee',['My access','My committee','—','—','—']],
+ ['Assets and category pages',['Own assets','Committee','View only','View only','View only']],
+ ['Reveal a password',['Own logins','In scope','—','—','—']],
+ ['Request access',['✓','—','—','—','—']],
+ ['Add / edit assets',['—','✓','—','—','—']],
+ ['Approvals',['My requests','Approve','Final approval','—','View']],
+ ['GitHub access',['Request (devs)','Approve (leads)','Daily check','View','Settings']],
+ ['People & leavers',['—','Exit tasks','View','—','Mark inactive']],
+ ['ISO reports',['—','—','✓','View','✓']],
+ ['Masters + screen setup',['—','—','—','—','✓']],
+ ['Settings',['—','—','—','—','✓']]];
+function guideView(){
+ const screens=[
+  ['Sign in + 2FA','Separate Vault login, then the authenticator code.',J('arun','login','Open','login')],
+  ['VPN blocked','What a person outside the VPN sees. Ravi is the exception.',J('arun','dashboard','Open','novpn')],
+  ['User dashboard','Arun: requests, access ending soon, renewals.',J('arun','dashboard')],
+  ['My access','Arun: every login he holds, until when, Extend.',J('arun','my-access')],
+  ['Asset with locked logins','Arun holds Support only; the other logins are locked with Request access.',J('arun','asset-a1')],
+  ['Reveal with 2FA','Code + reason, decrypted in the browser, hides after 30 s.',J('arun','asset-a1','Open','reveal')],
+  ['Category page: Client portals','Columns and filters come from the template.',J('ravi','cat-portal')],
+  ['Category page: Servers','Grouped Logimax vs clients, provider filter.',J('ravi','cat-server')],
+  ['Category page: Domains','Sorted by renewal date.',J('lakshmi','cat-domain')],
+  ['Committee dashboard','Ravi: approvals waiting, renewals, exit tasks.',J('ravi','dashboard')],
+  ['My committee + access review','Assets in scope, NDA status, quarterly keep / remove.',J('ravi','committee')],
+  ['Add asset (form from template)','Pick a category; the form is built from Masters.',J('ravi','add-asset')],
+  ['Approvals inbox (committee)','Arun\'s request waiting for the custodian.',J('ravi','approvals','Open','','atab=wait')],
+  ['Approvals inbox (ISO)','Final approval for grants, removals, GitHub.',J('lakshmi','approvals','Open','','atab=wait')],
+  ['ISO dashboard','KPI tiles and compliance checks.',J('lakshmi','dashboard')],
+  ['ISO reports','Register, grants & removals, exit tasks, manual removals, review, reveal log, audit.',J('lakshmi','reports','Open','','rtab=register')],
+  ['Report: manual removals','GitHub and provider removals done by hand, with proof.',J('lakshmi','reports','Open','','rtab=manual')],
+  ['Management overview','Counts, escalations, compliance, renewals.',J('mohan','dashboard')],
+  ['GitHub: developer request','Karthik requests and extends project access.',J('karthik','github','Open','','gtab=my')],
+  ['GitHub: daily check','Approved register vs real GitHub teams.',J('lakshmi','github','Open','','gtab=check')],
+  ['People & leavers','Suresh marks Vijay inactive.',J('suresh','people')],
+  ['Leaver flow','Sanjay left: one-click change + manual checklist.',J('ravi','person-sanjay')],
+  ['Masters: clients + import','Client list with PM client codes; import a CSV, check every row, then import.',J('suresh','masters','Open','','mtab=clients')],
+  ['People: add user','Role, teams or committees, scope, invite. 2FA is set up at first sign-in.',J('suresh','people')],
+  ['First sign-in: password + 2FA','A new user sets a Vault password and scans the QR code. Add a user first, then open their page.',J('suresh','people')],
+  ['Give login access to a person','Ravi opens a person and gives a login inside their scope; ISO approves.',J('ravi','person-arun')],
+  ['Masters: categories','Every category, its owner type and access type.',J('suresh','masters','Open','','mtab=categories')],
+  ['Masters: template builder (form)','Sections and fields, live preview of the form.',J('suresh','masters','Open','','mtab=builder;btab=form;btpl=portal')],
+  ['Masters: category screen setup','Menu name, columns, filters, grouping, live preview.',J('suresh','masters','Open','','mtab=builder;btab=screen;btpl=server')],
+  ['Masters: committees, teams, option lists','NDA records, team members, drop-down values.',J('suresh','masters','Open','','mtab=committees')],
+  ['Settings','Reminders, ISO and management alert days, reveal timer, VPN exceptions, recovery holders.',J('suresh','vault-settings')]];
+ const story=[
+  ['Arun asks for the Implementation login on Aurum',"Opens the asset, presses Request access on a locked login.",J('arun','asset-a1')],
+  ['Ravi (committee) approves','Approvals → Approve. His browser prepares the key; the server holds it.',J('ravi','approvals','Open','','atab=wait')],
+  ['Lakshmi (ISO) gives the final approval','Access goes live until the end date.',J('lakshmi','approvals','Open','','atab=wait')],
+  ['Arun reveals it','2FA + reason, written to the audit log.',J('arun','my-access')],
+  ['Suresh marks Vijay inactive','Vault access ends at once; only Vijay\'s logins are listed.',J('suresh','people')],
+  ['Ravi changes those passwords in one click','Product API for our portals, checklist for others.',J('ravi','people')],
+  ['Lakshmi checks the evidence','Grants & removals, manual removals, reveal log.',J('lakshmi','reports','Open','','rtab=grants')],
+  ['Mohan sees the overview','Escalations and compliance, no passwords.',J('mohan','dashboard')]];
+ const setup=[
+  ['Suresh imports the client list','Masters → Clients → Import clients → Fill in sample rows → Check the file → Import.',J('suresh','masters','Open','','mtab=clients')],
+  ['Suresh adds a user','People & leavers → + Add user. Pick the role, team, and scope (for example one new client).',J('suresh','people')],
+  ['Suresh checks the masters','Categories and their forms, committees, teams, option lists.',J('suresh','masters','Open','','mtab=categories')],
+  ['The new user signs in the first time','On the new user\'s page press "Open first sign-in": set a password, scan the 2FA QR code.',J('suresh','people')],
+  ['Ravi adds an asset for the new client','+ Add asset → Owner: Client → pick the imported client → fill the form.',J('ravi','add-asset')],
+  ['Ravi gives the new user a login','People & leavers → open the user → Give login access.',J('ravi','people')],
+  ['Lakshmi (ISO) approves','Final approval; the access goes live until the end date.',J('lakshmi','approvals','Open','','atab=wait')],
+  ['The new user reveals it','Pick the new user in "Viewing as" → My access → Reveal.',J('suresh','people')]];
+ return `<div class="guide"><div class="ph"><div><span class="demo-tag" style="color:var(--fg-3)">Prototype guide · not part of the Vault</span><h1>Asset Vault: every login and every screen</h1><p class="sub">Sample data only. Each button below signs in as that person and opens the screen, so you see exactly what their login shows. Use "Reset demo" in the yellow bar to start again.</p></div></div>
+ <h2 class="h3">1 · Five logins</h2>
+ <div class="rgrid">${ROLES_GUIDE.map(g=>`<article class="rcard"><span class="lbl">${ROLE_LABEL[g.r]}</span><h3>${g.t}</h3><p class="who-l">${esc(g.who)}. Sample: ${esc(name(g.p))}${g.alt?' or '+esc(name(g.alt))+' (developer)':''}.</p>
+  <span class="lbl">Sees</span><ul>${g.sees.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><span class="lbl">Can</span><ul>${g.can.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><span class="lbl">Cannot</span><ul>${g.cant.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
+  <button class="btn pri" data-act="jump" data-p="${g.p}" data-h="dashboard">Open as ${esc(name(g.p))}</button></article>`).join('')}</div>
+ <h2 class="h3">2 · Who can do what</h2>
+ <section class="card flush"><div class="tw"><table class="mx"><thead><tr><th>Screen / action</th>${ROLES_GUIDE.map(g=>`<th>${ROLE_LABEL[g.r]}</th>`).join('')}</tr></thead><tbody>${MATRIX.map(([s,c])=>`<tr><td>${esc(s)}</td>${c.map(v=>`<td class="${v==='✓'?'yes':v==='—'?'muted':''}">${esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></section>
+ <h2 class="h3">3 · Setting up the Vault from scratch (${setup.length} steps)</h2>
+ <section class="card"><p class="hint">Do these in order without pressing Reset demo or reloading the page: the prototype keeps its data only until the page reloads.</p><ol class="story">${setup.map(([t,s,b])=>`<li><span><b>${esc(t)}</b><small>${esc(s)}</small></span>${b}</li>`).join('')}</ol></section>
+ <h2 class="h3">4 · Walk-through for the approval meeting (${story.length} steps)</h2>
+ <section class="card"><ol class="story">${story.map(([t,s,b])=>`<li><span><b>${esc(t)}</b><small>${esc(s)}</small></span>${b}</li>`).join('')}</ol></section>
+ <h2 class="h3">5 · Every screen (${screens.length})</h2>
+ <section class="card flush"><div class="tw"><table><thead><tr><th>#</th><th>Screen</th><th>What it shows</th><th class="r"></th></tr></thead><tbody>${screens.map(([t,s,b],i)=>`<tr><td class="muted">${i+1}</td><td><b>${esc(t)}</b></td><td>${esc(s)}</td><td class="r">${b}</td></tr>`).join('')}</tbody></table></div></section></div>`;}
+
+/* ---------- shell ---------- */
+const VIEWS={dashboard:dashboardView,'my-access':myAccessView,committee:committeeView,cat:catView,assets:assetsView,asset:assetView,approvals:approvalsView,people:peopleView,person:personView,reports:reportsView,github:githubView,masters:mastersView,'vault-settings':settingsView,'add-asset':()=>assetFormView(null),edit:id=>assetFormView(id)};
+function route(){const h=decodeURIComponent(location.hash.slice(1))||'guide';const m=h.match(/^(asset|edit|person|cat)-(.+)$/);if(m)return{name:m[1],arg:m[2]};return{name:h,arg:null};}
+function render(){const r=route();const root=document.getElementById('root');
+ if(r.name==='guide'){root.innerHTML=demoBar()+guideView();return;}
+ if(!S.loggedIn||r.name==='login'){root.innerHTML=demoBar()+loginView();return;}
+ const blocked=!S.onVpn&&!S.set.vpnExempt.includes(S.me);
+ let body=blocked?vpnBlocked():!allowed(r.name)?noAccess():(VIEWS[r.name]||dashboardView)(r.arg);
+ const banner=!S.onVpn&&!blocked?'<div class="banner warn">You are outside the company VPN. The Vault admins have been alerted, and every reveal is flagged.</div>':'';
+ root.innerHTML=demoBar()+`<div class="app">${navHTML(r.name,r.arg)}<main class="main" id="main">${banner}${body}</main></div>`;}
+function go(h){if(location.hash==='#'+h)render();else location.hash=h;}
+let toastT;function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),3200);}
+function openModal(html){closeTimer();document.getElementById('modal').innerHTML=`<div class="ov"><div class="modal" role="dialog" aria-modal="true">${html}</div></div>`;const f=document.querySelector('.modal input, .modal select, .modal button');if(f)f.focus();}
+function closeTimer(){if(S.timer){clearInterval(S.timer);S.timer=null;}}
+function closeModal(){closeTimer();document.getElementById('modal').innerHTML='';}
+function formErr(f,m){let e=f.querySelector('.err');if(!e){e=document.createElement('p');e.className='err';f.prepend(e);}e.textContent=m;}
+const val=(f,id)=>{const el=f.querySelector('#'+id);return el?el.value.trim():'';};
+function userForm(id){const p=id?P(id):{name:'',title:'',teams:[],email:'',github:'',until:''};const r=id?role(id):'member';
+ const sc=p.scope||{clients:'all',logimax:true,cats:'all'};const myC=id?S.committees.filter(c=>c.members.includes(id)).map(c=>c.id):[];
+ const sh=v=>v.split(',').includes(r)?'':'hidden';
+ const ck=(nm,v,on,l)=>`<label class="ck" for="${nm}-${v}"><input type="checkbox" id="${nm}-${v}" name="${nm}" value="${v}" ${on?'checked':''}> ${esc(l)}</label>`;
+ return `<h2>${id?'Edit '+esc(p.name):'Add user'}</h2><p class="sub">${id?'Changes are written to the audit log.':'Vault users are separate from PM and TS. A new user sees nothing until a custodian gives them a login and ISO approves it.'}</p>
+ <form class="form" data-form="user" data-id="${id||''}"><div class="fgrid">
+  <label class="fld" for="u-name"><span>Full name *</span><input class="in" id="u-name" value="${esc(p.name)}" autocomplete="off"></label>
+  <label class="fld" for="u-id"><span>Username *</span><input class="in" id="u-id" value="${esc(id||'')}" ${id?'disabled':''} placeholder="e.g. anand.k" autocomplete="off"></label>
+  <label class="fld" for="u-email"><span>Company email *</span><input class="in" id="u-email" type="email" value="${esc(p.email||'')}" autocomplete="off"></label>
+  <label class="fld" for="u-title"><span>Designation</span><input class="in" id="u-title" value="${esc(p.title)}"></label>
+  <label class="fld" for="u-role"><span>Role *</span><select class="in" id="u-role" data-change="urole">${Object.keys(ROLE_LABEL).map(k=>`<option value="${k}" ${k===r?'selected':''}>${ROLE_LABEL[k]}</option>`).join('')}</select></label>
+  <label class="fld" for="u-until"><span>Account ends on (optional)</span><input class="in" id="u-until" type="date" value="${esc(p.until||'')}" min="${addDays(1)}"></label></div>
+ <p class="hint" id="u-rolehint">${ROLE_HINT[r]}</p>
+ <fieldset class="fs" data-for="member" ${sh('member')}><legend>Teams</legend><div class="ckrow">${S.teams.map(t=>ck('u-team',t.id,(p.teams||[]).includes(t.id),t.name)).join('')}</div><p class="hint">A template can give a team default access to one login, for example Support → Support login. Each grant still goes to ISO.</p></fieldset>
+ <fieldset class="fs" data-for="custodian" ${sh('custodian')}><legend>Committees *</legend><div class="ckrow">${S.committees.map(c=>ck('u-com',c.id,myC.includes(c.id),c.name)).join('')}</div><p class="hint">Record the signed NDA in Masters → Committees.</p></fieldset>
+ <fieldset class="fs" data-for="member,custodian" ${sh('member,custodian')}><legend>Scope: what may be given to this person</legend>
+  <div class="ckrow">${ck('u-lmx','1',sc.logimax,'Logimax assets')}${ck('u-allc','1',sc.clients==='all','All clients')}</div>
+  <div class="ckrow">${clientIds().map(c=>ck('u-cl',c,sc.clients!=='all'&&sc.clients.includes(c),S.clients[c])).join('')}</div>
+  <div class="ckrow">${ck('u-allk','1',sc.cats==='all','All categories')}${S.tpl.filter(t=>t.active).map(t=>ck('u-cat',t.id,sc.cats!=='all'&&sc.cats.includes(t.id),t.name)).join('')}</div>
+  <p class="hint">Tick "All clients", or pick clients. Scope is a limit, not access: a custodian still gives each login and ISO approves it. Logins outside the scope can't be given.</p></fieldset>
+ <label class="fld" for="u-gh" data-for="member,custodian" ${sh('member,custodian')}><span>GitHub username (company account, optional)</span><input class="in" id="u-gh" value="${esc(p.github||'')}"></label>
+ ${id?'':'<p class="note acc">An invite goes to the company email. At first sign-in the person sets a Vault password and must set up 2FA with an authenticator app. 2FA can\'t be skipped.</p>'}
+ <div class="mf"><button type="button" class="btn" data-act="close">Cancel</button><button class="btn pri">${id?'Save changes':'Create user and send invite'}</button></div></form>`;}
+
+/* ---------- actions ---------- */
+const ACT={
+ close:closeModal,
+ reset:()=>{closeModal();S=seed();go('dashboard');toast('Demo data reset.');},
+ signout:()=>{S.loggedIn=false;S.lstep=1;go('login');},
+ tab:d=>{S[d.key]=d.v;if(d.key==='gtab'&&route().name!=='github')go('github');else render();},
+ export:()=>toast('Excel export (demo). Reports never include passwords.'),
+ reveal:d=>{const a=asset(d.asset),l=getLogin(a,d.login);
+  openModal(`<h2>Reveal ${esc(loginLabel(l))}</h2><p class="sub">${esc(assetTitle(a))}</p><form class="form" data-form="reveal" data-asset="${a.id}" data-login="${l.id}">
+  <label class="fld" for="otp"><span>2FA code</span><input class="in" id="otp" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="6 digits"></label>
+  <label class="fld" for="why"><span>Reason</span><input class="in" id="why" placeholder="e.g. Ticket #4821"></label>
+  ${l.priv?'<p class="note warn">Privileged login. The ISO manager is told when you reveal it.</p>':''}${!S.onVpn?'<p class="note warn">You are outside the VPN, so this reveal is flagged to the Vault admins.</p>':''}
+  <p class="hint">Demo: any 6 digits work. Every reveal is written to the audit log with your reason.</p>
+  <div class="mf"><button type="button" class="btn" data-act="close">Cancel</button><button class="btn pri">Reveal</button></div></form>`);},
+ copy:(d,el)=>{const v=el.dataset.v;const fall=()=>{const c=el.parentElement.querySelector('code');if(c){const r=document.createRange();r.selectNodeContents(c);const s=getSelection();s.removeAllRanges();s.addRange(r);}toast('Copy is blocked here. The text is selected instead.');};
+  try{navigator.clipboard.writeText(v).then(()=>toast('Copied. In the real Vault the clipboard clears after 30 seconds.'),fall);}catch(e){fall();}},
+ request:d=>{const a=asset(d.asset),l=getLogin(a,d.login);
+  openModal(`<h2>${d.extend?'Extend access':'Request access'}</h2><p class="sub">${esc(assetTitle(a))} · ${esc(loginLabel(l))}</p><form class="form" data-form="request" data-asset="${a.id}" data-login="${l.id}" data-extend="${d.extend||''}">
+  <label class="fld" for="until"><span>Needed until</span><input type="date" class="in" id="until" value="${addDays(d.extend?90:30)}" min="${addDays(1)}"></label>
+  <label class="fld" for="why"><span>Reason</span><textarea class="in ta" id="why" placeholder="What you need it for"></textarea></label>
+  <p class="hint">Goes to ${esc(committeeOf(a).name)}${l.priv?' (2 custodians, privileged login)':''}, then the ISO manager.</p>
+  <div class="mf"><button type="button" class="btn" data-act="close">Cancel</button><button class="btn pri">Send request</button></div></form>`);},
+ adduser:()=>openModal(userForm(null)),
+ edituser:d=>openModal(userForm(d.u)),
+ firstlogin:d=>{closeModal();S.me=d.u;S.loggedIn=false;S.lstep=1;go('login');toast('Sign in as '+name(d.u)+' with any password.');},
+ giveaccess:d=>{const u=d.u,opts=[];S.assets.filter(a=>isCust(S.me,a)&&inScope(u,a)).forEach(a=>a.logins.forEach(l=>{if(!l.holders.some(h=>h.u===u)&&!pendingReq(u,l))opts.push([a,l]);}));
+  openModal(`<h2>Give login access</h2><p class="sub">To ${esc(name(u))}. Only logins of your committees' assets that are inside ${esc(name(u))}'s scope are listed.</p>${opts.length?`<form class="form" data-form="grantp" data-u="${u}">
+  <label class="fld" for="gl"><span>Asset · login</span><select class="in" id="gl">${opts.map(([a,l])=>`<option value="${a.id}|${l.id}">${esc(assetTitle(a))} · ${esc(loginLabel(l))}${l.priv?' (privileged)':''}</option>`).join('')}</select></label>
+  <label class="fld" for="until"><span>Until</span><input type="date" class="in" id="until" value="${addDays(90)}" min="${addDays(1)}"></label>
+  <label class="fld" for="why"><span>Reason</span><input class="in" id="why" placeholder="e.g. Joined Support for this client"></label>
+  <p class="hint">Your browser prepares the key and the server holds it. Access goes live after ISO approves. A privileged login needs a second custodian first.</p>
+  <div class="mf"><button type="button" class="btn" data-act="close">Cancel</button><button class="btn pri">Send for approval</button></div></form>`:empty('Nothing to give: every login in scope is already held or requested.')+'<div class="mf"><button class="btn" data-act="close">Close</button></div>'}`);},
+ impopen:()=>openModal(`<h2>Import clients</h2><p class="sub">A CSV file with three columns: client_code (the PM client code), client_name, status (Active or Inactive). Export it from PM's client list, or fill in the template.</p>
+  <form class="form" data-form="impfile"><label class="fld" for="impf"><span>File (.csv)</span><input class="in" id="impf" type="file" accept=".csv,text/csv"></label>
+  <label class="fld" for="impt"><span>Or paste the rows</span><textarea class="in ta mono" id="impt" rows="7" placeholder="client_code,client_name,status"></textarea></label>
+  <div class="acts"><button type="button" class="btn sm" data-act="impsample">Fill in sample rows</button><span class="hint">Excel file? Save it as CSV. The real Vault will also take .xlsx.</span></div>
+  <div class="mf"><button type="button" class="btn" data-act="close">Cancel</button><button class="btn pri">Check the file</button></div></form>`),
+ impsample:()=>{const t=document.getElementById('impt');if(t)t.value=['client_code,client_name,status','LMX-C001,Aurum Jewellers,Active','LMX-C002,Kanak Gold Pvt Ltd,Active','LMX-C003,Navratna Retail,Inactive','LMX-C005,Sri Lakshmi Jewellery,Active','LMX-C006,"Thangam Gold House, Madurai",Active','LMX-C005,Sri Lakshmi Jewellery,Active',',Ruby Jewels,Active','LMX-C099,Aurum Jewellers,Active'].join('\n');},
+ impcsv:()=>{const b=new Blob(['client_code,client_name,status\r\nLMX-C010,Example Jewellers,Active\r\n'],{type:'text/csv'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='vault-clients-template.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);toast('Template downloaded.');},
+ impgo:()=>{const imp=S.imp;if(!imp)return;let added=0,updated=0,same=0,errors=0;
+  imp.rows.forEach(r=>{if(r.err){errors++;return;}if(r.act==='same'){same++;return;}
+   if(r.act==='new'){let id;do{id='c'+uid();}while(S.clients[id]);S.clients[id]=r.name;S.cmeta[id]={code:r.code,status:r.status,updated:TODAY,src:'Import'};added++;}
+   else{S.clients[r.id]=r.name;Object.assign(S.cmeta[r.id],{status:r.status,updated:TODAY,src:'Import'});updated++;}});
+  S.imports.unshift({at:nowStr(),by:name(S.me),file:imp.file,added,updated,same,errors});
+  addAudit('Clients imported',imp.file,`${added} new, ${updated} updated, ${errors} skipped`);S.imp=null;
+  toast(`${added} new, ${updated} updated.${errors?` ${errors} skipped: fix them in the file and import again.`:''}`);render();},
+ impcancel:()=>{S.imp=null;render();},
+ clientassets:d=>{S.f={q:'',owner:'client',client:d.c,cat:''};go('assets');},
+ manage:d=>{const a=asset(d.asset),l=getLogin(a,d.login);
+  const cands=Object.keys(S.people).filter(k=>S.people[k].active&&!isCust(k,a)&&!l.holders.some(h=>h.u===k)&&['member','custodian'].includes(role(k))&&inScope(k,a));
+  openModal(`<h2>Who can reveal ${esc(loginLabel(l))}</h2><p class="sub">${esc(assetTitle(a))}. Members of ${esc(committeeOf(a).name)} always can.</p>
+  ${l.holders.length?`<div class="tw"><table><thead><tr><th>Person</th><th>Until</th><th>Approved by</th><th></th></tr></thead><tbody>${l.holders.map(h=>`<tr><td>${esc(name(h.u))}</td><td>${fmt(h.until)}</td><td>${esc(name(h.by))} · ISO ${esc(name(h.iso))}</td><td class="r">${h.removing?chip('Removal with ISO','warn'):`<button class="btn sm dng" data-act="revoke" data-asset="${a.id}" data-login="${l.id}" data-u="${h.u}">Remove</button>`}</td></tr>`).join('')}</tbody></table></div>`:empty('Only custodians so far.')}
+  <h3 class="h3">Give access</h3><form class="form row" data-form="grant" data-asset="${a.id}" data-login="${l.id}">
+  <select class="in" id="who" aria-label="Person">${cands.map(k=>`<option value="${k}">${esc(name(k))} · ${esc(P(k).title)}</option>`).join('')}</select>
+  <input type="date" class="in" id="until" value="${addDays(30)}" min="${addDays(1)}" aria-label="Until"><input class="in" id="why" placeholder="Reason" aria-label="Reason"><button class="btn pri">Send for approval</button></form>
+  <p class="hint">${l.priv?'Privileged login: a second custodian approves, then ISO.':'ISO approves before access goes live.'} Removing someone also needs ISO approval and opens an exit checklist.</p>
+  <div class="mf"><button class="btn" data-act="close">Close</button></div>`);},
+ revoke:d=>{const a=asset(d.asset),l=getLogin(a,d.login),h=l.holders.find(x=>x.u===d.u);h.removing=true;
+  S.approvals.unshift({id:uid(),kind:'revoke',who:d.u,by:S.me,asset:a.id,login:l.id,until:null,reason:'Removed by custodian',stage:'iso',approvals:[],created:TODAY});
+  toast(`Removal of ${name(d.u)} sent to the ISO manager.`);render();ACT.manage({asset:a.id,login:l.id});},
+ approve:d=>{const x=S.approvals.find(y=>y.id===d.id);
+  const hint=x.stage==='iso'?(x.kind==='revoke'?'Access is removed at once and the custodian gets the exit checklist.':'This is the final approval. Access goes live immediately.'):x.kind==='access'?'Your browser prepares the key for this person. The server holds it until the ISO manager approves.':'After ISO approves, the developer is added to the project team.';
+  openModal(`<h2>Approve</h2><p class="sub">${esc(apTitle(x))}</p><form class="form" data-form="approve" data-id="${x.id}">
+  ${x.kind!=='revoke'?`<label class="fld" for="until"><span>Access until</span><input type="date" class="in" id="until" value="${x.until}" min="${addDays(1)}"></label>`:''}
+  <label class="fld" for="note"><span>Note (optional)</span><input class="in" id="note"></label><p class="hint">${hint}</p>
+  <div class="mf"><button type="button" class="btn" data-act="close">Cancel</button><button class="btn pri">Approve</button></div></form>`);},
+ reject:d=>{const x=S.approvals.find(y=>y.id===d.id);x.approvals.push({u:S.me,at:TODAY,stage:'rejected',at_stage:x.stage});x.stage='rejected';
+  if(x.kind==='revoke'){const l=getLogin(asset(x.asset),x.login);const h=l.holders.find(y=>y.u===x.who);if(h)h.removing=false;}
+  addAudit('Request rejected',apTitle(x),'');toast('Rejected. The requester is told.');render();},
+ leave:d=>{const u=d.u;let n=0;S.assets.forEach(a=>a.logins.forEach(l=>{if(l.holders.some(h=>h.u===u))n++;}));
+  openModal(`<h2>Mark ${esc(name(u))} inactive?</h2><p class="sub">This happens straight away:</p><ul class="steps"><li><span class="dot">${TICK}</span>Vault access removed, signed out everywhere</li><li><span class="dot">${TICK}</span>GitHub project teams removed (automatic mode)</li><li><span class="dot wait">${CLOCK}</span>${n} login${n===1?'':'s'} this person held listed for change. Nothing else.</li></ul>
+  <div class="mf"><button class="btn" data-act="close">Cancel</button><button class="btn dng" data-act="leavego" data-u="${u}">Mark inactive</button></div>`);},
+ leavego:d=>{const u=d.u,p=P(u);p.active=false;p.leftOn=TODAY;
+  S.assets.forEach(a=>a.logins.forEach(l=>{if(l.holders.some(h=>h.u===u)){l.holders=l.holders.filter(h=>h.u!==u);exitTask(u,a,l);}}));
+  S.gh.reg.filter(r=>r.dev===u&&ghStatus(r)==='active').forEach(r=>{r.status='ended';r.until=TODAY;const h=p.github;if(h&&S.gh.mode==='auto'){S.gh.actual[r.project]=(S.gh.actual[r.project]||[]).filter(x=>x!==h);S.gh.removals.unshift({project:r.project,handle:h,dev:u,how:'GitHub App',by:'Vault',proof:'Leaver',verified:false,at:TODAY});}});
+  S.approvals.filter(x=>x.who===u&&open(x)).forEach(x=>{x.stage='rejected';x.approvals.push({u:S.me,at:TODAY,stage:'rejected',at_stage:'custodian'});});
+  addAudit('Marked inactive',name(u),'Leaver');closeModal();toast(`${name(u)} is inactive. Vault access removed.`);go('person-'+u);},
+ oneclick:d=>{const ts=S.tasks.filter(t=>t.person===d.u&&t.kind==='product'&&t.status==='open');ts.forEach(t=>t.running=true);render();
+  ts.forEach((t,i)=>setTimeout(()=>{t.running=false;t.status='done';t.closed=TODAY;t.by=S.me;t.ticks=t.steps.map(()=>true);
+   const a=asset(t.asset),l=getLogin(a,t.login);l.secrets.pw='New-'+Math.random().toString(36).slice(2,10);
+   addAudit('Password changed (one click)',taskTitle(t),'Leaver '+name(d.u));render();
+   if(i===ts.length-1)toast(`${ts.length} password${ts.length>1?'s':''} changed. New passwords are saved encrypted.`);},700*(i+1)));},
+ tick:d=>{const t=S.tasks.find(x=>x.id===d.t);t.ticks[+d.i]=!t.ticks[+d.i];render();},
+ taskdone:d=>{const t=S.tasks.find(x=>x.id===d.t);t.status='done';t.closed=TODAY;t.by=S.me;addAudit('Exit task closed',taskTitle(t),t.note);toast('Task closed. ISO alerts stop for it.');render();},
+ 'gh-request':d=>{openModal(`<h2>Request project access</h2><form class="form" data-form="ghreq">
+  <label class="fld" for="proj"><span>Project</span><select class="in" id="proj">${S.gh.projects.map(p=>`<option value="${p.id}" ${d.project===p.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select></label>
+  <label class="fld" for="until"><span>Needed until</span><input type="date" class="in" id="until" value="${addDays(d.project?60:30)}" min="${addDays(1)}"></label>
+  <label class="fld" for="why"><span>Reason</span><input class="in" id="why" placeholder="e.g. Sprint 15, ticket numbers"></label>
+  <p class="hint">Goes to the project lead, then the ISO manager. You get a reminder 3 days before the end date.</p>
+  <div class="mf"><button type="button" class="btn" data-act="close">Cancel</button><button class="btn pri">Send request</button></div></form>`);},
+ ghremove:d=>{if(S.gh.mode==='auto'){ghRemove(d.project,d.handle,'GitHub App','Removed through the Vault');toast('Removed from the GitHub team. The next daily check verifies it.');render();return;}
+  openModal(`<h2>Mark removed</h2><p class="sub">${esc(d.handle)} from ${esc(projName(d.project))}</p><form class="form" data-form="ghproof" data-project="${d.project}" data-handle="${d.handle}"><p class="hint">First remove the person in GitHub, then attach proof here. The next daily check confirms it.</p><label class="fld" for="proof"><span>Proof</span><input class="in" id="proof" placeholder="Screenshot or audit log reference"></label><div class="mf"><button type="button" class="btn" data-act="close">Cancel</button><button class="btn pri">Mark removed</button></div></form>`);},
+ ghrun:()=>{S.gh.lastRun=nowStr();S.gh.removals.forEach(r=>r.verified=true);const mm=ghCheck().filter(r=>r.result!=='ok').length;addAudit('GitHub daily check',mm+' mismatch(es)','');toast(mm?`${mm} mismatch(es). ISO is alerted daily until they are fixed.`:'GitHub matches the approved register.');render();},
+ ghmode:()=>{S.gh.mode=S.gh.mode==='auto'?'manual':'auto';toast('GitHub mode: '+(S.gh.mode==='auto'?'automatic':'manual with proof'));render();},
+ addrow:d=>{(S.draft.rows[d.s]=S.draft.rows[d.s]||[]).push({});render();},
+ delrow:d=>{S.draft.rows[d.s].splice(+d.i,1);render();},
+ canceldraft:(d,el)=>{S.draft=null;location.hash=el.getAttribute('href').slice(1);},
+ saveasset:saveAsset,
+ addcat:()=>{const id='t'+uid();S.tpl.push({id,name:'New category',owner:'both',access:'Shared password',active:true,exit:['Change the password','End open sessions'],
+  sections:[{id:'s1',title:'Details',fields:[{id:'url',label:'URL',type:'url',list:true}]},{id:'s2',title:'Logins',repeat:true,login:true,fields:[{id:'role',label:'Login',type:'text',req:true},{id:'user',label:'Username',type:'text'},{id:'pw',label:'Password',type:'secret'}]}],
+  screen:{menu:true,label:'New category',order:S.tpl.length+1,desc:'',cols:['owner','name','f:s1|url','logins'],filters:['owner'],group:'none',sort:'name',tiles:true}});
+  S.btpl=id;S.mtab='builder';S.btab='form';render();toast('Category added. Build its fields here.');},
+ edittpl:d=>{S.btpl=d.id;S.mtab='builder';S.btab=d.b||'form';render();},
+ toggletpl:d=>{const t=tplById(d.id);t.active=!t.active;render();},
+ addfield:d=>{tplById(S.btpl).sections[+d.s].fields.push({id:'f'+uid(),label:'New field',type:'text'});render();},
+ addsection:()=>{tplById(S.btpl).sections.push({id:'s'+uid(),title:'New section',repeat:false,fields:[{id:'f'+uid(),label:'New field',type:'text'}]});render();},
+ delf:d=>{const t=tplById(S.btpl),s=t.sections[+d.s],f=s.fields[+d.f];
+  if(fieldUsed(t,s,f)){f.off=!f.off;toast(f.off?'Switched off. Old records keep their value.':'Switched on.');}
+  else{s.fields.splice(+d.f,1);if(!s.fields.length)t.sections.splice(+d.s,1);}render();},
+ mvf:d=>{const s=tplById(S.btpl).sections[+d.s],i=+d.f,j=i+(+d.d);if(j<0||j>=s.fields.length)return;const x=s.fields[i];s.fields[i]=s.fields[j];s.fields[j]=x;render();},
+ nda:d=>{S.nda[d.u]=TODAY;toast('NDA recorded for '+name(d.u)+'.');render();},
+ delmember:d=>{const c=S.committees[+d.c];if(c.members.length<=2)return;c.members=c.members.filter(m=>m!==d.u);render();},
+ delopt:d=>{S.opts[d.k].splice(+d.i,1);render();},
+ addrule:()=>{S.set.reminders.push({id:uid(),name:'New rule',days:'30, 7',to:{owner:true,cust:false,assigned:false,iso:false},ch:{vault:true,email:true,pm:false,wa:false}});render();},
+ delvpn:d=>{S.set.vpnExempt=S.set.vpnExempt.filter(x=>x!==d.u);render();},
+ savesettings:()=>{addAudit('Settings changed','Vault settings','');toast('Settings saved (demo).');},
+ jump:d=>{closeModal();S.me=d.p;S.draft=null;S.loggedIn=d.x!=='login';S.lstep=1;S.onVpn=d.x!=='novpn';
+  if(d.set)d.set.split(';').forEach(kv=>{const p=kv.split('=');S[p[0]]=p[1];});
+  go(d.x==='login'?'login':d.h);
+  if(d.x==='reveal')setTimeout(()=>ACT.reveal({asset:'a1',login:'l2'}),200);
+  else toast('Viewing as '+name(S.me)+' · '+ROLE_LABEL[role()]);},
+ jumpset:d=>{d.set.split(';').forEach(kv=>{const p=kv.split('=');S[p[0]]=p[1];});go('masters');},
+ addof:d=>{const t=tplById(d.t);S.draft=Object.assign({owner:t.owner==='logimax'?'logimax':'client',client:clientIds()[0],name:''},emptyDraft(t));go('add-asset');},
+ mvc:d=>{const t=tplById(S.btpl),all=colOptions(t);const cols=t.screen.cols.filter(k=>all.includes(k));const i=+d.i,j=i+(+d.d);if(j<0||j>=cols.length)return;const x=cols[i];cols[i]=cols[j];cols[j]=x;t.screen.cols=cols;render();},
+ savescreen:()=>{const t=tplById(S.btpl);addAudit('Category screen changed',t.name,'Columns, filters, menu');toast(`${t.screen.label} screen saved. The menu and page update for everyone.`);render();},
+ rvkeep:d=>{S.review.marks[d.k]={keep:true,by:S.me,at:TODAY};addAudit('Access review: kept',d.k,'');toast('Marked as still needed.');render();},
+ rvremove:d=>{const a=asset(d.asset),l=getLogin(a,d.login),h=l.holders.find(x=>x.u===d.u);if(h)h.removing=true;
+  S.approvals.unshift({id:uid(),kind:'revoke',who:d.u,by:S.me,asset:a.id,login:l.id,until:null,reason:'Access review: no longer needed',stage:'iso',approvals:[],created:TODAY});
+  S.review.marks[d.k]={keep:false,by:S.me,at:TODAY};toast(`Removal of ${name(d.u)} sent to the ISO manager.`);render();}
+};
+function SC(el){const t=tplById(S.btpl),sc=t.screen,k=el.dataset.sc;
+ if(k==='menu'||k==='tiles')sc[k]=el.checked;
+ else if(k==='order')sc.order=Math.max(1,parseInt(el.value,10)||1);
+ else if(k==='label')sc.label=el.value.trim()||sc.label;
+ else if(k==='desc')sc.desc=el.value;
+ else if(k==='group'||k==='sort')sc[k]=el.value;
+ else if(k==='col'){if(el.checked)sc.cols.push(el.dataset.k);else sc.cols=sc.cols.filter(x=>x!==el.dataset.k);}
+ else if(k==='filter'){if(el.checked)sc.filters.push(el.dataset.k);else sc.filters=sc.filters.filter(x=>x!==el.dataset.k);}
+ render();}
+function ghRemove(project,handle,how,proof){S.gh.actual[project]=(S.gh.actual[project]||[]).filter(x=>x!==handle);
+ const dev=Object.keys(S.people).find(k=>S.people[k].github===handle);
+ S.gh.removals.unshift({project,handle,dev,how,by:name(S.me),proof,verified:false,at:TODAY});
+ addAudit('GitHub access removed',projName(project)+' · '+handle,how);}
+function saveAsset(){const d=S.draft,t=tplById(d.tpl),err=document.getElementById('form-err');
+ if(!d.name.trim()){err.textContent='Give the asset a name.';return;}
+ for(const s of t.sections.filter(s=>!s.repeat)){for(const f of s.fields.filter(f=>f.req&&!f.off&&!isSecret(f))){if(!((d.values[s.id]||{})[f.id])){err.textContent=`Fill in "${f.label}".`;return;}}}
+ const ls=t.sections.find(s=>s.login);
+ if(ls){for(const r of d.rows[ls.id]||[]){if(!r.role){err.textContent='Every login needs a name (first field).';return;}}}
+ const secretIds=ls?ls.fields.filter(isSecret).map(f=>f.id):[];
+ const buildLogin=(r,old)=>{const vals={},secrets=old?Object.assign({},old.secrets):{};
+  ls.fields.forEach(f=>{const v=r[f.id];if(isSecret(f)){if(v)secrets[f.id]=v;}else if(v)vals[f.id]=v;});
+  return{id:old?old.id:'l'+uid(),vals,secrets,priv:old?old.priv:(!!r._priv||/super admin|owner|root|ssh/i.test(r.role||'')),holders:old?old.holders:[]};};
+ const rows={};t.sections.filter(s=>s.repeat&&!s.login).forEach(s=>rows[s.id]=(d.rows[s.id]||[]).filter(r=>Object.values(r).some(Boolean)));
+ let a;
+ if(d.editId){a=asset(d.editId);a.name=d.name;a.values=d.values;a.rows=rows;
+  if(ls)a.logins=(d.rows[ls.id]||[]).map(r=>buildLogin(r,r._lid?getLogin(a,r._lid):null));
+  addAudit('Asset updated',assetTitle(a),'Field names only are logged');toast('Saved. Changed secrets were encrypted in your browser.');}
+ else{a={id:'a'+uid(),owner:d.owner,client:d.owner==='client'?d.client:null,tpl:d.tpl,name:d.name,committee:d.owner==='logimax'?'c2':'c1',values:d.values,rows,logins:[]};
+  let sent=0;
+  if(ls)(d.rows[ls.id]||[]).forEach(r=>{const l=buildLogin(r,null);a.logins.push(l);
+   if(r._team)Object.keys(S.people).filter(k=>S.people[k].active&&(S.people[k].teams||[]).includes(r._team)).forEach(k=>{sent++;
+    S.approvals.unshift({id:uid(),kind:'access',who:k,by:S.me,asset:a.id,login:l.id,until:addDays(180),reason:'Default team access from the template',stage:l.priv?'custodian2':'iso',approvals:[{u:S.me,at:TODAY,stage:'custodian'}],priv:l.priv,created:TODAY});});});
+  S.assets.push(a);addAudit('Asset created',assetTitle(a),'');
+  toast(`Asset saved. Secrets were encrypted in your browser.${sent?` ${sent} default team grant${sent>1?'s':''} sent to ISO.`:''}`);}
+ S.draft=null;go('asset-'+a.id);}
+
+const FORMS={
+ login:f=>{const u=val(f,'un').toLowerCase(),p=S.people[u];if(!p||!p.active)return formErr(f,'Wrong username or password.');S.me=u;S.lstep=p.status==='invited'?'setup':2;render();},
+ setup:f=>{const a=f.querySelector('#np').value,b=f.querySelector('#np2').value;
+  if(a.length<12)return formErr(f,'Use at least 12 characters.');if(a!==b)return formErr(f,'The two passwords are different.');
+  if(a.toLowerCase().includes(S.me))return formErr(f,"Don't put your username in the password.");
+  if(!/^\d{6}$/.test(val(f,'otp')))return formErr(f,'Enter the 6-digit code from your authenticator app.');
+  const p=P(S.me);p.status='active';p.mfaOn=TODAY;S.loggedIn=true;S.lstep=1;addAudit('First sign-in: password and 2FA set up',p.name,'');
+  go('dashboard');toast('Setup done. You see only what a custodian has given you.');},
+ user:f=>{const id=f.dataset.id,isNew=!id,nm=val(f,'u-name'),un=isNew?val(f,'u-id').toLowerCase():id,em=val(f,'u-email'),r=val(f,'u-role');
+  const checked=n=>[...f.querySelectorAll(`input[name="${n}"]:checked`)].map(x=>x.value);const on=n=>!!f.querySelector(`input[name="${n}"]:checked`);
+  if(!nm)return formErr(f,'Enter the full name.');
+  if(isNew&&!/^[a-z][a-z0-9._-]{2,29}$/.test(un))return formErr(f,'Username: 3 to 30 characters (small letters, numbers, dot, dash, underscore), starting with a letter.');
+  if(isNew&&S.people[un])return formErr(f,'That username is already taken.');
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em))return formErr(f,'Enter a valid company email.');
+  if(Object.keys(S.people).some(k=>k!==un&&(S.people[k].email||'').toLowerCase()===em.toLowerCase()))return formErr(f,'Another user already has this email.');
+  const coms=r==='custodian'?checked('u-com'):[];
+  if(r==='custodian'&&!coms.length)return formErr(f,'Pick at least one committee.');
+  for(const c of S.committees)if(c.members.includes(un)&&!coms.includes(c.id)&&c.members.length<=2)return formErr(f,`${c.name} needs at least 2 members. Add someone else to it first.`);
+  const scoped=r==='member'||r==='custodian';
+  const scope=scoped?{logimax:on('u-lmx'),clients:on('u-allc')?'all':checked('u-cl'),cats:on('u-allk')?'all':checked('u-cat')}:null;
+  if(scope&&!scope.logimax&&scope.clients!=='all'&&!scope.clients.length)return formErr(f,'Scope: tick Logimax assets, All clients, or at least one client.');
+  if(scope&&scope.cats!=='all'&&!scope.cats.length)return formErr(f,'Scope: tick All categories, or at least one category.');
+  const before=isNew?'':ROLE_LABEL[role(un)];
+  const p=isNew?{active:true,status:'invited',created:true,invitedOn:TODAY}:S.people[un];
+  Object.assign(p,{name:nm,email:em,title:val(f,'u-title')||ROLE_LABEL[r],role:r,teams:r==='member'?checked('u-team'):[],github:scoped?val(f,'u-gh'):'',scope,until:val(f,'u-until')});
+  S.people[un]=p;
+  S.committees.forEach(c=>{const has=c.members.includes(un),want=coms.includes(c.id);if(want&&!has)c.members.push(un);if(!want&&has)c.members=c.members.filter(m=>m!==un);});
+  addAudit(isNew?'User created':'User changed',nm,isNew?ROLE_LABEL[r]:before!==ROLE_LABEL[r]?before+' → '+ROLE_LABEL[r]:'Details or scope');
+  closeModal();toast(isNew?`${nm} created. Invite sent; password and 2FA are set at first sign-in.`:'Saved.');go('person-'+un);},
+ grantp:f=>{const [aid,lid]=val(f,'gl').split('|'),until=val(f,'until'),why=val(f,'why')||'Given by custodian';if(!until||daysTo(until)<1)return formErr(f,'Pick an end date after today.');
+  const a=asset(aid),l=getLogin(a,lid),who=f.dataset.u;
+  S.approvals.unshift({id:uid(),kind:'access',who,by:S.me,asset:a.id,login:l.id,until,reason:why,stage:l.priv?'custodian2':'iso',approvals:[{u:S.me,at:TODAY,stage:'custodian'}],priv:l.priv,created:TODAY});
+  addAudit('Access given (waiting for approval)',name(who)+' → '+assetTitle(a)+' · '+loginLabel(l),why);
+  closeModal();toast(l.priv?'Sent to a second custodian, then ISO.':'Key prepared and held. Sent to the ISO manager.');render();},
+ impfile:f=>{const fi=f.querySelector('#impf').files[0],txt=f.querySelector('#impt').value;
+  const next=(text,fname)=>{const r=parseClients(text);if(r.err)return formErr(f,r.err);S.imp={file:fname,rows:r.rows};S.mtab='clients';closeModal();render();};
+  if(fi){if(fi.size>2e6)return formErr(f,'The file is over 2 MB.');const rd=new FileReader();rd.onload=()=>next(String(rd.result),fi.name);rd.onerror=()=>formErr(f,'The file could not be read.');rd.readAsText(fi);}
+  else if(txt.trim())next(txt,'pasted rows');else formErr(f,'Choose a CSV file or paste the rows.');},
+ otp:f=>{if(!/^\d{6}$/.test(val(f,'otp')))return formErr(f,'Enter the 6-digit code from your authenticator app.');
+  S.loggedIn=true;S.lstep=1;if(!S.onVpn)addAudit('Signed in outside VPN',name(S.me),'Exception list');go('dashboard');},
+ reveal:f=>{if(!/^\d{6}$/.test(val(f,'otp')))return formErr(f,'Enter the 6-digit code from your authenticator app.');
+  const why=val(f,'why');if(!why)return formErr(f,'Give a reason. It is saved in the audit log.');
+  const a=asset(f.dataset.asset),l=getLogin(a,f.dataset.login);
+  addAudit(l.priv?'Revealed (privileged)':'Revealed',assetTitle(a)+' · '+loginLabel(l),why);
+  const sf=tplOf(a).sections.find(s=>s.login).fields.filter(isSecret);let left=S.set.autohide;
+  openModal(`<h2>${esc(loginLabel(l))}</h2><p class="sub">${esc(assetTitle(a))}</p><dl class="dl one"><div><dt>Username</dt><dd class="mono">${esc(l.vals.user||'—')}</dd></div>${sf.map(x=>`<div><dt>${esc(x.label)}</dt><dd class="secret"><code class="mono">${esc(l.secrets[x.id]||'—')}</code><button class="btn sm" data-act="copy" data-v="${esc(l.secrets[x.id]||'')}">Copy</button></dd></div>`).join('')}</dl>
+  <p class="hint" id="cd">Decrypted in your browser only. Hides in ${left} s.</p><div class="mf"><button class="btn pri" data-act="close">Hide now</button></div>`);
+  S.timer=setInterval(()=>{left--;const el=document.getElementById('cd');if(!el||left<=0){closeModal();toast('Password hidden.');return;}el.textContent=`Decrypted in your browser only. Hides in ${left} s.`;},1000);},
+ request:f=>{const until=val(f,'until'),why=val(f,'why');if(!until||daysTo(until)<1)return formErr(f,'Pick an end date after today.');if(!why)return formErr(f,'Say what you need it for.');
+  const a=asset(f.dataset.asset),l=getLogin(a,f.dataset.login);
+  S.approvals.unshift({id:uid(),kind:'access',who:S.me,asset:a.id,login:l.id,until,reason:why,stage:'custodian',approvals:[],priv:l.priv,created:TODAY});
+  closeModal();toast('Request sent to '+committeeOf(a).name+'.');render();},
+ grant:f=>{const who=val(f,'who'),until=val(f,'until'),why=val(f,'why')||'Given by custodian';if(!who)return formErr(f,'Choose a person.');if(!until||daysTo(until)<1)return formErr(f,'Pick an end date after today.');
+  const a=asset(f.dataset.asset),l=getLogin(a,f.dataset.login);
+  S.approvals.unshift({id:uid(),kind:'access',who,by:S.me,asset:a.id,login:l.id,until,reason:why,stage:l.priv?'custodian2':'iso',approvals:[{u:S.me,at:TODAY,stage:'custodian'}],priv:l.priv,created:TODAY});
+  toast(l.priv?'Sent to a second custodian, then ISO.':'Key prepared and held. Sent to the ISO manager.');render();ACT.manage({asset:a.id,login:l.id});},
+ approve:f=>{const x=S.approvals.find(y=>y.id===f.dataset.id);const until=f.querySelector('#until')?val(f,'until'):null;
+  if(until!==null&&(!until||daysTo(until)<1))return formErr(f,'Pick an end date after today.');
+  const next=advance(x,until);closeModal();
+  toast(next==='done'?(x.kind==='revoke'?'Access removed. The custodian has the exit checklist.':x.kind==='github'?'Approved. Added to the GitHub team; the next daily check verifies it.':`Access is live until ${fmt(x.until)}.`):next==='custodian2'?'Approved. Waiting for a second custodian.':x.kind==='access'?'Approved. Key prepared in your browser and held until ISO approves.':'Approved. Waiting for the ISO manager.');render();},
+ ghreq:f=>{const until=val(f,'until'),why=val(f,'why');if(!until||daysTo(until)<1)return formErr(f,'Pick an end date after today.');if(!why)return formErr(f,'Give a reason.');
+  S.approvals.unshift({id:uid(),kind:'github',who:S.me,project:val(f,'proj'),until,reason:why,stage:'lead',approvals:[],created:TODAY});closeModal();toast('Request sent to the project lead.');render();},
+ ghproof:f=>{const proof=val(f,'proof');if(!proof)return formErr(f,'Attach proof: a screenshot or audit log reference.');ghRemove(f.dataset.project,f.dataset.handle,'Manual + proof',proof);closeModal();toast('Marked removed. The next daily check confirms it.');render();},
+ addopt:f=>{const k=f.dataset.k,v=val(f,'op-'+k);if(!v)return;S.opts[k].push(v);render();}
+};
+const CHANGE={
+ persona:el=>{S.me=el.value;S.draft=null;closeModal();
+  if(P(S.me).status==='invited'){S.loggedIn=false;S.lstep=1;go('login');toast(name(S.me)+' has not set up a password and 2FA yet. First sign-in starts.');return;}
+  const wasOut=!S.loggedIn;S.loggedIn=true;S.lstep=1;
+  if(wasOut||!allowed(route().name))go('dashboard');else render();toast('Viewing as '+name(S.me)+' · '+ROLE_LABEL[role()]);},
+ urole:el=>{const f=el.closest('form');f.querySelectorAll('[data-for]').forEach(x=>x.hidden=!x.dataset.for.split(',').includes(el.value));f.querySelector('#u-rolehint').textContent=ROLE_HINT[el.value];},
+ vpn:el=>{S.onVpn=el.checked;render();},
+ fo:el=>{S.f.owner=el.value;render();},fc:el=>{S.f.client=el.value;render();},fk:el=>{S.f.cat=el.value;render();},
+ rc:el=>{S.rc=el.value;render();},
+ btpl:el=>{S.btpl=el.value;render();},
+ downer:el=>{const d=S.draft;d.owner=el.value;const ok=S.tpl.filter(x=>x.active&&(x.owner==='both'||x.owner===d.owner));if(!ok.some(x=>x.id===d.tpl)){Object.assign(d,emptyDraft(ok[0]));}render();},
+ dclient:el=>{S.draft.client=el.value;},
+ dtpl:el=>{Object.assign(S.draft,emptyDraft(tplById(el.value)));render();},
+ addmember:el=>{if(!el.value)return;const c=S.committees[+el.dataset.c];c.members.push(el.value);if(!S.nda[el.value])toast('Added. Record the signed NDA next.');render();},
+ addvpn:el=>{if(!el.value)return;S.set.vpnExempt.push(el.value);render();},
+ cff:el=>{const c=S.cf[el.dataset.t]=S.cf[el.dataset.t]||{};c[el.dataset.k]=el.value;render();}
+};
+const INPUT={
+ cfq:el=>{const id=el.dataset.t;(S.cf[id]=S.cf[id]||{}).q=el.value;const box=document.getElementById('cat-list');if(box)box.innerHTML=catRows(tplById(id),false);},
+ fq:el=>{S.f.q=el.value;document.getElementById('asset-list').innerHTML=assetList();},
+ dname:el=>{S.draft.name=el.value;},
+ tasknote:el=>{S.tasks.find(t=>t.id===el.dataset.t).note=el.value;}
+};
+function setDraft(el){const p=el.dataset.path.split('|');const d=S.draft;if(!d)return;
+ if(p[0]==='v'){(d.values[p[1]]=d.values[p[1]]||{})[p[2]]=el.value;}
+ else{const r=d.rows[p[1]][+p[2]];r[p[3]]=el.value;}}
+function TB(el){const t=tplById(S.btpl),k=el.dataset.tb;const s=el.dataset.s!=null?t.sections[+el.dataset.s]:null;const f=s&&el.dataset.f!=null?s.fields[+el.dataset.f]:null;
+ switch(k){
+  case 'tname':t.name=el.value||t.name;break;case 'towner':t.owner=el.value;break;case 'taccess':t.access=el.value;break;
+  case 'tapi':t.productApi=el.checked;break;case 'texit':t.exit=el.value.split('\n').map(x=>x.trim()).filter(Boolean);break;
+  case 'stitle':s.title=el.value||s.title;break;
+  case 'srepeat':s.repeat=el.checked;break;
+  case 'slogin':if(el.checked){t.sections.forEach(x=>x.login=false);s.login=true;s.repeat=true;}else s.login=false;break;
+  case 'flabel':f.label=el.value||f.label;break;
+  case 'ftype':f.type=el.value;if(isSecret(f)){f.list=false;f.search=false;}if(f.type!=='date')f.expiry=false;if(f.type==='dropdown'&&!f.opts)f.opts='environment';break;
+  case 'fopts':f.opts=el.value;break;
+  case 'flag':f[el.dataset.k]=el.checked;break;}
+ render();}
+function SETTING(el){const p=el.dataset.set.split('|'),st=S.set;
+ if(p[0]==='r'){const r=st.reminders[+p[1]];if(p.length===3)r[p[2]]=el.value;else r[p[2]][p[3]]=el.checked;}
+ else if(p[0]==='h')st.holders[+p[1]]=el.value;
+ else if(p[0]==='ghmode')S.gh.mode=el.value;
+ else st[p[0]]=Math.max(0,parseInt(el.value,10)||0);}
+
+document.addEventListener('click',e=>{if(e.target.classList.contains('ov')){closeModal();return;}
+ const t=e.target.closest('[data-act]');if(!t)return;const fn=ACT[t.dataset.act];if(!fn)return;
+ if(t.tagName!=='INPUT')e.preventDefault();fn(t.dataset,t);});
+document.addEventListener('submit',e=>{const f=e.target.closest('form[data-form]');if(!f)return;e.preventDefault();FORMS[f.dataset.form](f);});
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset.change)CHANGE[t.dataset.change](t);else if(t.dataset.sc)SC(t);else if(t.dataset.tb)TB(t);else if(t.dataset.set)SETTING(t);else if(t.dataset.path&&t.tagName==='SELECT')setDraft(t);});
+document.addEventListener('input',e=>{const t=e.target;if(t.dataset.input)INPUT[t.dataset.input](t);else if(t.dataset.path&&t.tagName!=='SELECT')setDraft(t);});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.querySelector('.ov'))closeModal();});
+window.addEventListener('hashchange',()=>{closeModal();window.scrollTo(0,0);render();});
+S=seed();render();
+})();
+</script>
+
+</body>
+</html>

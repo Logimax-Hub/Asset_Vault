@@ -1,0 +1,51 @@
+# Secrets: never commit these
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+secrets/
+credentials*.json
+
+# Real data exports: never commit these
+*.xlsx
+*.xls
+*.csv
+*.sql.gz
+*.dump
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Node / frontend
+docs/tools/.tmp/
+node_modules/
+dist/
+build/
+.vite/
+coverage/
+npm-debug.log*
+
+# Editors and OS
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Local developer tools (Python, caches) kept on D:
+.dev/
+
+# Local databases
+*.sqlite3
