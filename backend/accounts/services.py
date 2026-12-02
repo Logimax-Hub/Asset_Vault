@@ -50,7 +50,7 @@ def create_invite(user: User, by: User | None = None) -> str:
 
 def invite_link(raw: str) -> str:
     # The token sits after '#', so browsers never send it to a server or put it in a Referer.
-    return f"{settings.VAULT_BASE_URL.rstrip('/')}/invite#{raw}"
+    return f"{settings.VAULT_BASE_URL.rstrip('/')}/assets/invite#{raw}"
 
 
 def send_invite_email(user: User, raw: str) -> None:

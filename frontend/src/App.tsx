@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, ApiError, setGlobalErrorHandler, type Me } from './api';
 import { forget, isUnlocked } from './keys';
 import { Layout } from './Layout';
+import { BASE } from './route';
 import { InvitePage } from './pages/Invite';
 import { SignInPage } from './pages/SignIn';
 import { UnlockPage } from './pages/Unlock';
@@ -19,9 +20,10 @@ const ACTIVITY_EVENTS = ['mousedown', 'keydown', 'touchstart', 'scroll'] as cons
 
 // Read an invite token once, before React starts, then take it out of the address bar and history.
 const START = (() => {
-  if (window.location.pathname !== '/invite') return { invite: false, token: '' };
+  const path = window.location.pathname;
+  if (path !== BASE + '/invite' && path !== '/invite') return { invite: false, token: '' };
   const token = window.location.hash.slice(1);
-  window.history.replaceState(null, '', '/invite');
+  window.history.replaceState(null, '', BASE + '/invite');
   return { invite: true, token };
 })();
 
@@ -31,7 +33,7 @@ export function App() {
 
   const goSignIn = useCallback(async (notice?: string) => {
     await forget();
-    window.history.replaceState(null, '', '/');
+    window.history.replaceState(null, '', BASE);
     setView({ k: 'signin', notice });
   }, []);
 
@@ -106,7 +108,7 @@ export function App() {
   }
 
   const signedInAs = (me: Me) => {
-    window.history.replaceState(null, '', '/');
+    window.history.replaceState(null, '', BASE);
     setView({ k: 'home', me });
   };
 

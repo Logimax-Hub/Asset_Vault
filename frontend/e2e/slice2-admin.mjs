@@ -96,7 +96,8 @@ const click = (label, scope = 'body') => js(`const root=document.querySelector($
 const tick = (labelText) => js(`const l=[...document.querySelectorAll('label.ck')].find(x=>x.innerText.trim()===${S(labelText)});
   if(!l) throw new Error('No checkbox '+${S(labelText)}); l.querySelector('input').click();`);
 const clickInCard = (title, label) => js(`const c=[...document.querySelectorAll('.card')].find(x=>x.innerText.startsWith(${S(title)}));  const el=c && [...c.querySelectorAll('button')].find(b=>b.innerText.trim().startsWith(${S(label)})&&!b.disabled);  if(!el) throw new Error('No clickable '+${S(label)}+' in '+${S(title)}); el.click();`);
-const go = (hash) => js(`location.hash=${S(hash)}`);
+// Takes '#/masters/clients' style routes and opens /assets/masters/clients in the app.
+const go = (hash) => js(`history.pushState(null,'',${S(hash.replace(/^#\//, '/assets/'))});dispatchEvent(new Event('vault:route'))`);
 async function setFile(sel, path) {
   const doc = await send('DOM.getDocument');
   const q = await send('DOM.querySelector', { nodeId: doc.result.root.nodeId, selector: sel });
