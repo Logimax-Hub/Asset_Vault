@@ -2,7 +2,7 @@
  * The unlocked private key lives here, in memory only, for as long as the tab is open and the
  * person is active. A reload, sign-out or idle time-out forgets it (Design section 8).
  */
-import { fromB64, unwrapPrivateKey, wipe, matchesPublicKey } from './crypto/vaultCrypto';
+import { fromB64, openSealed, unwrapPrivateKey, wipe, matchesPublicKey } from './crypto/vaultCrypto';
 import type { Me } from './api';
 
 let privateKey: Uint8Array | null = null;
@@ -25,6 +25,12 @@ export async function unlockWith(me: Me, wrapKey: Uint8Array): Promise<void> {
 export async function setUnlocked(priv: Uint8Array): Promise<void> {
   await forget();
   privateKey = priv;
+}
+
+/** Opens one sealed item key with the person's private key. The private key never leaves this module. */
+export async function openItemKey(sealed: Uint8Array): Promise<Uint8Array> {
+  if (!privateKey) throw new Error('Your keys are locked. Reload the page and enter your Vault password.');
+  return openSealed(sealed, privateKey);
 }
 
 export async function forget(): Promise<void> {

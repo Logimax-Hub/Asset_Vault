@@ -21,6 +21,7 @@ INSTALLED_APPS = [
     "vaultsettings",
     "masters",
     "policy",
+    "assets",
 ]
 
 MIDDLEWARE = [

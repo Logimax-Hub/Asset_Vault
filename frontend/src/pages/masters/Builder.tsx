@@ -52,6 +52,7 @@ function FormEditor({ cat, onSaved }: { cat: CategoryFull; onSaved: (c: Category
       exit_steps: d.exit_text.split('\n').map((s) => s.trim()).filter(Boolean),
       default_committee: d.default_committee, reminder_rule: d.reminder_rule,
       rotation_days: d.rotation_days, privileged_rotation_days: d.privileged_rotation_days,
+      approval_steps: d.approval_steps,
       sections: d.sections.map((s) => ({
         id: s.id, title: s.title, repeatable: s.repeatable || s.holds_logins, holds_logins: s.holds_logins,
         fields: s.fields.map((f) => ({
@@ -94,6 +95,10 @@ function FormEditor({ cat, onSaved }: { cat: CategoryFull; onSaved: (c: Category
           <Field id="b-prot" label="Privileged logins: every (days)" type="number" min="0"
             value={d.privileged_rotation_days == null ? '' : String(d.privileged_rotation_days)} placeholder="Default in Settings"
             onChange={(v) => edit((x) => { x.privileged_rotation_days = days(v); })} />
+          <Select id="b-steps" label="Approval steps for access" value={d.approval_steps}
+            onChange={(v) => edit((x) => { x.approval_steps = Number(v) === 2 ? 2 : 1; })}
+            options={[{ value: 1, label: '1 step: first approval gives access' },
+              { value: 2, label: '2 steps: a different person gives the final approval' }]} />
         </div>
         <p className="hint">Leave the rotation periods empty to use the defaults in Settings. A single login can still override them.</p>
         <Check id="b-api" checked={d.product_api} onChange={(v) => edit((x) => { x.product_api = v; })}

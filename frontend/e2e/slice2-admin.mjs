@@ -120,8 +120,11 @@ try {
   const secret = b32decode(await js(`return document.querySelector('code.key').innerText`));
   await type('#otp', totp(secret)); await js(`document.querySelector('form button.pri').click()`);
   await waitFor('Setting up the Vault', 30000);
-  const nav = await js(`return [...document.querySelectorAll('.nav a')].map(a=>a.innerText).join('|')`);
-  if (nav !== 'Dashboard|People & leavers|Masters|Settings|Roles & permissions|My account') problems.push('Admin menu is ' + nav);
+  const nav = await js(`return [...document.querySelectorAll('.nav a > span:first-child')].map(a=>a.innerText).join('|')`);
+  // Slice 3 added the Assets section (All assets + one entry per category) between Dashboard and Setup.
+  if (!nav.startsWith('Dashboard|All assets|') || !nav.endsWith('|People & leavers|Masters|Settings|Roles & permissions|My account')) {
+    problems.push('Admin menu is ' + nav);
+  }
   ok('Admin signed in; menu: ' + nav);
   await shot('01-dashboard');
 

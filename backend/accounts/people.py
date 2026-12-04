@@ -319,6 +319,10 @@ def update_user(u: User, d: dict, *, by, request=None) -> User:
             if before[key] != after[key]]
         if changed:
             record("User changed", actor=by, target=u.username, detail=", ".join(changed), request=request)
+    if role_changed:
+        from assets.services import sync_user
+
+        sync_user(u, by=by, request=request)  # copies held only as Super admin end with the role (D11)
     if role_changed and u.role == SUPER:
         _alert_super_given(u, by)
     elif role_changed and old_role == SUPER:
@@ -370,6 +374,9 @@ def mark_inactive(u: User, reason: str, *, by, request=None) -> list[str]:
         u.save(update_fields=["status", "left_on", "left_reason", "session_epoch"])
         u.invites.filter(used_at__isnull=True).update(expires_at=timezone.now())
         record("Marked inactive", actor=by, target=u.username, detail=reason, request=request)
+        from assets.services import sync_user
+
+        sync_user(u, by=by, request=request)  # every sealed copy they held ends now
     notify_admins_and_iso(
         f"{u.full_name} was marked inactive",
         f"{by.full_name} marked {u.full_name} ({u.username}) inactive. Reason: {reason}\n"

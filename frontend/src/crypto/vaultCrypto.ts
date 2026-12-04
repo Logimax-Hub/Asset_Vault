@@ -123,6 +123,60 @@ export async function fromB64(text: string): Promise<Uint8Array> {
   return s.from_base64(text, s.base64_variants.ORIGINAL);
 }
 
+// ---------- logins: item keys, secret fields and sealed copies (Design section 10) ----------
+
+/** Binds encrypted text to its login, field and key version, so it can't be moved to another login. */
+export function secretAD(loginUid: string, fieldKey: string, version: number): string {
+  return `vault:login:${loginUid}:${fieldKey}:v${version}`;
+}
+
+/** A new random 256-bit item key, one per login, replaced at every password change. */
+export async function newItemKey(): Promise<Uint8Array> {
+  const s = await sodium();
+  return s.crypto_aead_xchacha20poly1305_ietf_keygen();
+}
+
+export async function encryptField(
+  itemKey: Uint8Array, loginUid: string, fieldKey: string, version: number, plain: string,
+): Promise<{ nonce: Uint8Array; ct: Uint8Array }> {
+  const s = await sodium();
+  const nonce = s.randombytes_buf(s.crypto_aead_xchacha20poly1305_ietf_NPUBBYTES);
+  const ct = s.crypto_aead_xchacha20poly1305_ietf_encrypt(
+    s.from_string(plain), secretAD(loginUid, fieldKey, version), null, nonce, itemKey,
+  );
+  return { nonce, ct };
+}
+
+export async function decryptField(
+  itemKey: Uint8Array, loginUid: string, fieldKey: string, version: number, nonce: Uint8Array, ct: Uint8Array,
+): Promise<string> {
+  const s = await sodium();
+  try {
+    return s.to_string(
+      s.crypto_aead_xchacha20poly1305_ietf_decrypt(null, ct, secretAD(loginUid, fieldKey, version), nonce, itemKey),
+    );
+  } catch {
+    throw new Error('This password could not be opened. It may have been changed meanwhile; reload the page.');
+  }
+}
+
+/** Seals an item key to one person's public key (X25519 sealed box). Only their private key opens it. */
+export async function sealTo(itemKey: Uint8Array, publicKey: Uint8Array): Promise<Uint8Array> {
+  const s = await sodium();
+  if (publicKey.length !== s.crypto_box_PUBLICKEYBYTES) throw new Error('Bad public key');
+  return s.crypto_box_seal(itemKey, publicKey);
+}
+
+export async function openSealed(sealed: Uint8Array, privateKey: Uint8Array): Promise<Uint8Array> {
+  const s = await sodium();
+  const publicKey = s.crypto_scalarmult_base(privateKey);
+  try {
+    return s.crypto_box_seal_open(sealed, publicKey, privateKey);
+  } catch {
+    throw new Error("Your copy of this login's key could not be opened. Ask a Super admin to share it again.");
+  }
+}
+
 export class WrongPasswordError extends Error {
   constructor() {
     super('Wrong password.');

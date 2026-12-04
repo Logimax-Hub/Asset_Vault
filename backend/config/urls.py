@@ -10,4 +10,5 @@ urlpatterns = [
     path("api/v1/settings/", include("vaultsettings.urls")),
     path("api/v1/audit/", include("audit.urls")),
     path("api/v1/roles/", include("policy.urls")),
+    path("api/v1/assets/", include("assets.urls")),
 ]

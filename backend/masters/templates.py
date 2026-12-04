@@ -118,6 +118,7 @@ def category_json(c: Category, full: bool = True) -> dict:
         "reminder_rule_name": c.reminder_rule.name if c.reminder_rule_id else None,
         "rotation_days": c.rotation_days,
         "privileged_rotation_days": c.privileged_rotation_days,
+        "approval_steps": c.approval_steps,
         "screen": c.screen,
         "section_count": len(sections),
         "field_count": sum(1 for f in fields if f.active),
@@ -245,6 +246,10 @@ def save_template(c: Category, data: dict, *, by, request=None) -> Category:
     c.default_committee, c.reminder_rule = committee, rule
     c.rotation_days = _days(data, "rotation_days", "Rotation period")
     c.privileged_rotation_days = _days(data, "privileged_rotation_days", "Privileged rotation period")
+    steps_n = data.get("approval_steps", c.approval_steps)
+    if steps_n not in (1, 2) or isinstance(steps_n, bool):
+        raise VaultError("Approval steps: choose 1 or 2.")
+    c.approval_steps = steps_n
     c.updated_at = timezone.now()
     c.save()
 
@@ -282,6 +287,8 @@ def _save_sections(c: Category, sections) -> None:
                 raise VaultError("A section does not belong to this category. Reload the page.")
             if s.holds_logins != holds and _section_in_use(s, existing_f):
                 raise VaultError(f"'{title}' is in use, so whether it holds logins can't change.")
+            if s.repeatable != repeat and _section_in_use(s, existing_f):
+                raise VaultError(f"'{title}' is in use, so whether it repeats can't change.")
         else:
             s = TemplateSection(category=c, key=unique_key(title, s_keys, "section"))
         s.title, s.sort, s.repeatable, s.holds_logins = title, si, repeat, holds
@@ -407,7 +414,7 @@ def _diff_text(before: dict, after: dict) -> str:
     for k, label in (("name", "name"), ("owner_type", "owner"), ("access_type", "access type"),
                      ("product_api", "product API"), ("default_committee_name", "committee"),
                      ("reminder_rule_name", "reminder rule"), ("rotation_days", "rotation"),
-                     ("privileged_rotation_days", "privileged rotation")):
+                     ("privileged_rotation_days", "privileged rotation"), ("approval_steps", "approval steps")):
         if before[k] != after[k]:
             parts.append(f"{label}: {before[k]} → {after[k]}")
     bf = {f["id"]: f for s in before["sections"] for f in s["fields"]}

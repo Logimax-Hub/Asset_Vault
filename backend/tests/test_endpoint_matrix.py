@@ -75,6 +75,14 @@ ENDPOINTS: dict[str, dict[str, object]] = {
     "api/v1/settings/reminders": {"POST": "settings.numbers"},
     "api/v1/settings/reminders/<pk>": {"POST": "settings.numbers"},
     "api/v1/settings/reminders/<pk>/remove": {"POST": "settings.numbers"},
+    # assets (Slice 3); each object is also checked against the person's scope
+    "api/v1/assets/": {"GET": "assets.view", "POST": "assets.edit"},
+    "api/v1/assets/menu": {"GET": "assets.view"},
+    "api/v1/assets/form-options": {"GET": "assets.edit"},
+    "api/v1/assets/share": {"GET": "roles.manage", "POST": "roles.manage"},
+    "api/v1/assets/<pk>": {"GET": "assets.view", "POST": "assets.edit"},
+    "api/v1/assets/<pk>/archive": {"POST": "assets.archive"},
+    "api/v1/assets/logins/<pk>/reveal": {"POST": ("secrets.reveal_own", "secrets.reveal_scope")},
 }
 
 

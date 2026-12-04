@@ -192,6 +192,8 @@ class Category(models.Model):
     # Rotation overrides (Design section 9, decision D4). Null means "use the default in Settings".
     rotation_days = models.PositiveSmallIntegerField(null=True, blank=True)
     privileged_rotation_days = models.PositiveSmallIntegerField(null=True, blank=True)
+    # Approval steps for giving access (CR-1, decision D12): 1 = first step only, 2 = first + final step.
+    approval_steps = models.PositiveSmallIntegerField(default=1)
     screen = models.JSONField(default=default_screen)
     created_at = models.DateTimeField(default=timezone.now)
     updated_at = models.DateTimeField(default=timezone.now)
