@@ -40,6 +40,14 @@ What the app does so far:
   - **My account:** change your Vault password.
 - **CR-1 (roles and permissions):** roles are set on the **Roles & permissions** screen (tick boxes per role, add or switch off roles). The built-in **Super admin** has every permission and can't be changed; only a Super admin gives that role or changes a Super admin's account. Settings has **Super admin alerts**: the addresses that hear about every Super admin reveal, role change and access-rule change. The menu shows a page only when the role has a permission for it.
 
+- **Slice 3 (assets):**
+  - **Assets menu:** All assets, plus one page per category with counts. Each category's list uses its list-screen setup (columns, filters, sort, grouping, tiles), with search and an archived toggle.
+  - **Add and edit an asset** from its category's form, owned by a client or by Logimax. Passwords and other secrets are encrypted in the browser with a new key per login. That key is sealed to every active Super admin and every member of the asset's committee (D11). The server refuses a save that leaves anyone out.
+  - **Reveal:** for Super admins and the category's custodians. It needs a fresh 2FA code and a reason, and hides itself after the time set in Settings. A Super admin reveal emails the Super admin alert addresses. A reveal of a privileged login tells the ISO manager.
+  - **Archive** with a reason. When someone's role changes, they leave a committee or they are marked inactive, their sealed copies end.
+  - A banner tells a Super admin when some logins have no copy for a Super admin yet (for example a new Super admin). The banner seals those copies in their browser.
+  - **Approval steps (1 or 2)** per category in the template builder (D12). The approval flow itself comes with the access slice.
+
 The office-IP rule starts **off**, so a new Vault can't lock everyone out. Add the office IP in Settings, then switch the rule on.
 
 Useful commands, run in `backend/`:
@@ -48,6 +56,7 @@ Useful commands, run in `backend/`:
 - `manage.bat audit_verify` checks that no audit event was changed.
 - `manage.bat seed_defaults` loads the starting masters (see above), and adds any missing built-in role.
 - `manage.bat end_closed_sessions` ends open sessions at closing time when the working-hours rule is on. It is the scheduled "Working hours" job.
+- `manage.bat super_reveal_summary` emails the Super admin alert addresses the last 24 hours of Super admin reveals. Schedule it daily.
 
 Tests:
 - Backend: `..\.dev\venv-backend\Scripts\python.exe -m pytest` in `backend/`.
@@ -55,6 +64,7 @@ Tests:
 - End to end in Chrome, in `frontend/`, each with the invite link of a new admin:
   - `node e2e/slice1-signin.mjs "<invite link>" <username>`
   - `node e2e/slice2-admin.mjs "<invite link>" <username>` (needs `seed_defaults`; leaves made-up test records in the local database)
+  - `node e2e/slice3-assets.mjs "<invite link of a new Super admin>"` (needs `seed_defaults`; adds a made-up client and asset, then archives the asset). Afterwards, mark the test Super admin inactive.
 
 ## Set up on a new developer's laptop
 
@@ -88,10 +98,11 @@ The steps above use tools that live only on the first laptop (`.dev/`, `manage.b
 
 Email: in development, emails (invites, alerts) are printed in the API window instead of being sent.
 
-## Handover: where the build is (2 Dec 2026)
+## Handover: where the build is (3 Dec 2026)
 
 - **Done:** Slice 1 (sign-in, 2FA, sessions, audit log), Slice 2 (people, masters, settings, Vault password change), and CR-1 (roles and permissions on screen, Super admin). The owner has accepted the requirements as built.
-- **Next code:** Slice 3, add an asset per client from its category's form. It also brings the CR-1 parts that need assets: each login sealed to every Super admin, the "Approval steps (1 or 2)" setting per category, and the Super admin reveal alerts with the daily summary (Design section 11). Then access requests and approvals, reveal, leavers' exit tasks, reports, and GitHub access.
+- **Built, waiting for review:** Slice 3 on branch `feature/slice-3-assets`. It covers assets per client, encrypted logins sealed to Super admins and custodians, reveal, archive, approval steps per category, and the Super admin reveal alerts with the daily summary.
+- **Next code:** access requests and approvals (including team default access), leavers' exit tasks, reports, and GitHub access.
 - **Environments:** see the Design document sections 5 (environments and releases), 6 (AWS free plan), 14 (backups) and 15 (moving to the paid account), and decisions D2 (UAT database in Docker, RDS in production) and D7 (Terraform). The Testing and Deployment documents are still to be written, and they come before UAT is built.
 - **Rules:** the Development document sets the way of working: ticket, branch, pull request, review, checks. No real client data or real passwords anywhere except production. A change to the requirements is a numbered change request that the project owner approves first.
 

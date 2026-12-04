@@ -106,6 +106,9 @@ def remove_member(c: Committee, user, *, by, request=None, checked: bool = True)
             raise VaultError(f"{c.name} needs at least {MIN_COMMITTEE} members. Add someone else to it first.")
         m.delete()
     record("Committee member removed", actor=by, target=c.name, detail=user.username, request=request)
+    from assets.services import sync_user
+
+    sync_user(user, by=by, request=request)  # their sealed copies for this committee's logins end at once
 
 
 def record_nda(c: Committee, user, signed_on: str, *, by, request=None) -> CommitteeMember:

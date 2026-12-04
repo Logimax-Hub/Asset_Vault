@@ -62,6 +62,7 @@ export interface CategoryRow {
   reminder_rule_name: string | null;
   rotation_days: number | null;
   privileged_rotation_days: number | null;
+  approval_steps: number;
   screen: Screen;
   section_count: number;
   field_count: number;
